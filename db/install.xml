@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<XMLDB PATH="question/type/graphplot/db" VERSION="20261215" COMMENT="XMLDB file for Moodle question/type/graphplot. Copyright 2026 Fliega (https://github.com/Fliega)."
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:noNamespaceSchemaLocation="../../../../lib/xmldb/xmldb.xsd"
+>
+  <TABLES>
+    <TABLE NAME="qtype_graphplot_options" COMMENT="Graph settings of each graph plot question.">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="questionid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Foreign key references question.id."/>
+        <FIELD NAME="plotmode" TYPE="char" LENGTH="20" NOTNULL="true" DEFAULT="points" SEQUENCE="false" COMMENT="Interaction mode: points, curve, sketch, bars or region."/>
+        <FIELD NAME="gradingmethod" TYPE="char" LENGTH="20" NOTNULL="true" DEFAULT="coordinate" SEQUENCE="false" COMMENT="Grading strategy: coordinate, curve_sample, qualitative, stats or region."/>
+        <FIELD NAME="axisconfig" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="JSON: axis bounds, grid steps, scales, labels, snapping and reference layers."/>
+        <FIELD NAME="initialstate" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="JSON: starting graph and constraints of the interaction mode."/>
+        <FIELD NAME="gradingconfig" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="JSON: grading thresholds."/>
+        <FIELD NAME="correctfeedback" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Feedback shown for any correct response."/>
+        <FIELD NAME="correctfeedbackformat" TYPE="int" LENGTH="2" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="partiallycorrectfeedback" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Feedback shown for any partially correct response."/>
+        <FIELD NAME="partiallycorrectfeedbackformat" TYPE="int" LENGTH="2" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="incorrectfeedback" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Feedback shown for any incorrect response."/>
+        <FIELD NAME="incorrectfeedbackformat" TYPE="int" LENGTH="2" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="shownumcorrect" TYPE="int" LENGTH="2" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Whether to tell the student how many parts were right."/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="questionid" TYPE="foreign-unique" FIELDS="questionid" REFTABLE="question" REFFIELDS="id"/>
+      </KEYS>
+    </TABLE>
+    <TABLE NAME="qtype_graphplot_targets" COMMENT="Answer key elements of each graph plot question.">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="questionid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Foreign key references question.id."/>
+        <FIELD NAME="sortorder" TYPE="int" LENGTH="4" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Order within the answer key."/>
+        <FIELD NAME="elementtype" TYPE="char" LENGTH="20" NOTNULL="true" DEFAULT="point" SEQUENCE="false" COMMENT="point, vector, equation, rule, bar, stat or region."/>
+        <FIELD NAME="targetdata" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="JSON: the definition text and the outer tolerance."/>
+        <FIELD NAME="tolerance" TYPE="number" LENGTH="20" NOTNULL="true" DEFAULT="0" SEQUENCE="false" DECIMALS="10" COMMENT="Inner tolerance: full credit within it."/>
+        <FIELD NAME="weight" TYPE="number" LENGTH="12" NOTNULL="true" DEFAULT="1" SEQUENCE="false" DECIMALS="7" COMMENT="Relative weight of the element."/>
+        <FIELD NAME="feedback" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Callout shown when the element is not right."/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="questionid" TYPE="foreign" FIELDS="questionid" REFTABLE="question" REFFIELDS="id"/>
+      </KEYS>
+    </TABLE>
+    <TABLE NAME="qtype_graphplot_vars" COMMENT="Random variables of each graph plot question.">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="questionid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Foreign key references question.id."/>
+        <FIELD NAME="varname" TYPE="char" LENGTH="32" NOTNULL="true" SEQUENCE="false" COMMENT="Variable name used in texts and expressions."/>
+        <FIELD NAME="minval" TYPE="number" LENGTH="20" NOTNULL="true" DEFAULT="0" SEQUENCE="false" DECIMALS="10" COMMENT="Smallest value."/>
+        <FIELD NAME="maxval" TYPE="number" LENGTH="20" NOTNULL="true" DEFAULT="0" SEQUENCE="false" DECIMALS="10" COMMENT="Largest value."/>
+        <FIELD NAME="step" TYPE="number" LENGTH="20" NOTNULL="true" DEFAULT="1" SEQUENCE="false" DECIMALS="10" COMMENT="Step between values."/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="questionid" TYPE="foreign" FIELDS="questionid" REFTABLE="question" REFFIELDS="id"/>
+      </KEYS>
+    </TABLE>
+  </TABLES>
+</XMLDB>

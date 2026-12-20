@@ -1,0 +1,226 @@
+<?php
+// This file is part of Moodle - https://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+
+declare(strict_types=1);
+
+namespace qtype_graphplot\grading;
+
+use qtype_graphplot\local\graph;
+use qtype_graphplot\math\expression_exception;
+
+/**
+ * Strategy E: shaded regions by intersection over union, plus boundary checks.
+ *
+ * The target region is the union of all region targets, each being the
+ * intersection of its inequalities. Both regions are sampled on a grid over
+ * the viewport. Every linear inequality also needs a student boundary along
+ * its line, drawn dashed for a strict inequality (< or >) and solid otherwise.
+ *
+ * @package    qtype_graphplot
+ * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @author     Fliega
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+class region_grader extends grader_base {
+    #[\Override]
+    public function grade(graph $graph, array $state, array $targets): grading_result {
+        $result = new grading_result();
+        $regions = [];
+        $first = null;
+        foreach ($targets as $target) {
+            if ($target->type !== 'region') {
+                continue;
+            }
+            try {
+                $regions[] = [$target, $graph->parser->region($target->definition)];
+                $first = $first ?? $target;
+            } catch (expression_exception $e) {
+                $result->add(0, $target->weight, $target->index, $target->feedback);
+            }
+        }
+        if (!$regions) {
+            return $result;
+        }
+
+        $iou = $this->iou($graph, $state, array_column($regions, 1));
+        $iouweight = max(0.0, min(1.0, $graph->grading('iouweight', 0.7)));
+
+        // Boundary checks for every distinct linear inequality.
+        $lines = [];
+        foreach ($regions as [$target, $inequalities]) {
+            foreach ($inequalities as $ineq) {
+                if ($ineq['linear'] !== null) {
+                    $lines[] = [$target, $ineq];
+                }
+            }
+        }
+        $boundaryweight = $lines ? 1 - $iouweight : 0.0;
+        $scoreweight = $lines ? $iouweight : 1.0;
+        $result->add(
+            self::linear_score(1 - $iou, 1 - $first->tolerance, 1 - $first->outer),
+            $scoreweight,
+            $first->index,
+            $first->feedback,
+            ['kind' => 'region', 'iou' => round($iou, 4)]
+        );
+
+        $tolerance = $graph->grading('boundarytol', 0.25 * $graph->unit());
+        $used = [];
+        foreach ($lines as [$target, $ineq]) {
+            [$score, $match, $message] = $this->boundary($graph, $state['boundaries'] ?? [], $ineq, $tolerance, $used);
+            if ($match !== null) {
+                $used[$match] = true;
+            }
+            $result->add(
+                $score,
+                $boundaryweight / count($lines),
+                $target->index,
+                get_string($message, 'qtype_graphplot', s($ineq['source'])),
+                ['kind' => 'boundary', 'student' => $match, 'line' => $ineq['linear'], 'strict' => $ineq['strict']]
+            );
+        }
+        return $result;
+    }
+
+    /**
+     * Intersection over union of the student's shading and the target region.
+     *
+     * @param graph $graph the graph
+     * @param array $state normalised state
+     * @param array $regions each a list of inequalities
+     * @return float between 0 and 1
+     */
+    public function iou(graph $graph, array $state, array $regions): float {
+        $n = (int)max(10, min(200, $graph->grading('resolution', 60)));
+        $shaded = $graph->region_function($state);
+        $values = $graph->values;
+        $inside = static function (float $x, float $y) use ($regions, $values): bool {
+            foreach ($regions as $inequalities) {
+                $all = true;
+                foreach ($inequalities as $ineq) {
+                    $g = $ineq['g']->evaluate(['x' => $x, 'y' => $y] + $values);
+                    $ok = match ($ineq['op']) {
+                        '<' => $g < 0, '<=' => $g <= 0, '>' => $g > 0, '>=' => $g >= 0, default => false,
+                    };
+                    if (is_nan($g) || !$ok) {
+                        $all = false;
+                        break;
+                    }
+                }
+                if ($all) {
+                    return true;
+                }
+            }
+            return false;
+        };
+        $both = 0;
+        $either = 0;
+        $w = $graph->width() / $n;
+        $h = $graph->height() / $n;
+        for ($i = 0; $i < $n; $i++) {
+            $x = $graph->axis['xmin'] + ($i + 0.5) * $w;
+            for ($j = 0; $j < $n; $j++) {
+                $y = $graph->axis['ymin'] + ($j + 0.5) * $h;
+                $t = $inside($x, $y);
+                $s = $shaded($x, $y);
+                if ($t && $s) {
+                    $both++;
+                }
+                if ($t || $s) {
+                    $either++;
+                }
+            }
+        }
+        return $either === 0 ? 1.0 : $both / $either;
+    }
+
+    /**
+     * Find the student boundary that lies on the line of a linear inequality.
+     *
+     * The student's line is extended across the viewport; both ends must lie
+     * within the tolerance of the target line.
+     *
+     * @param graph $graph the graph
+     * @param array $boundaries student boundaries [x1, y1, x2, y2, dashed]
+     * @param array $ineq parsed inequality with linear coefficients
+     * @param float $tolerance allowed distance
+     * @param array $used boundaries already matched
+     * @return array{0: float, 1: ?int, 2: string} score, matched index and message key
+     */
+    public function boundary(graph $graph, array $boundaries, array $ineq, float $tolerance, array $used): array {
+        [$a, $b, $c] = $ineq['linear'];
+        $norm = hypot($a, $b);
+        $best = null;
+        foreach ($boundaries as $i => $line) {
+            if (isset($used[$i])) {
+                continue;
+            }
+            $ends = self::clip($graph, $line);
+            if ($ends === null) {
+                continue;
+            }
+            $d = 0.0;
+            foreach ($ends as [$x, $y]) {
+                $d = max($d, abs($a * $x + $b * $y + $c) / $norm);
+            }
+            if ($d <= $tolerance && ($best === null || $d < $best[1])) {
+                $best = [$i, $d];
+            }
+        }
+        if ($best === null) {
+            return [0.0, null, 'boundarymissing'];
+        }
+        $dashed = !empty($boundaries[$best[0]][4]);
+        if ($dashed === $ineq['strict']) {
+            return [1.0, $best[0], 'boundaryok'];
+        }
+        return [0.5, $best[0], $ineq['strict'] ? 'boundaryshouldbedashed' : 'boundaryshouldbesolid'];
+    }
+
+    /**
+     * Clip the infinite line through a boundary to the viewport.
+     *
+     * @param graph $graph the graph
+     * @param array $line [x1, y1, x2, y2]
+     * @return array<int, float[]>|null the two end points, or null when the line misses the viewport
+     */
+    public static function clip(graph $graph, array $line): ?array {
+        [$x1, $y1, $x2, $y2] = $line;
+        $dx = $x2 - $x1;
+        $dy = $y2 - $y1;
+        $tmin = -INF;
+        $tmax = INF;
+        foreach (
+            [[$dx, $x1, $graph->axis['xmin'], $graph->axis['xmax']], [$dy, $y1, $graph->axis['ymin'],
+                $graph->axis['ymax']]] as [$d, $p, $lo, $hi]
+        ) {
+            if (abs($d) < 1e-12) {
+                if ($p < $lo || $p > $hi) {
+                    return null;
+                }
+                continue;
+            }
+            $t1 = ($lo - $p) / $d;
+            $t2 = ($hi - $p) / $d;
+            $tmin = max($tmin, min($t1, $t2));
+            $tmax = min($tmax, max($t1, $t2));
+        }
+        if ($tmin > $tmax || !is_finite($tmin) || !is_finite($tmax)) {
+            return null;
+        }
+        return [[$x1 + $tmin * $dx, $y1 + $tmin * $dy], [$x1 + $tmax * $dx, $y1 + $tmax * $dy]];
+    }
+}
