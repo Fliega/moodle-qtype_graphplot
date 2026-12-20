@@ -1,0 +1,60 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template qtype_graphplot/widget
+
+    The interactive graph of one question attempt. The JavaScript module
+    qtype_graphplot/student_plot builds the toolbar, the SVG canvas and the
+    accessible data table inside the regions below and keeps the hidden
+    answer field up to date.
+
+    Copyright 2026 Fliega {@link https://github.com/Fliega}, author Fliega.
+
+    Context variables required for this template:
+    * id - Unique element id for this question attempt
+    * config - JSON configuration for the widget
+    * fieldname - Name of the hidden answer field
+    * value - Current answer as JSON, or empty
+    * summary - Plain text summary of the answer, shown without JavaScript
+    * readonly - Whether the graph is in review mode
+    * mode - Interaction mode
+
+    Example context (json):
+    {
+        "id": "qtype_graphplot_q1_1_",
+        "config": "{\"mode\":\"points\"}",
+        "fieldname": "q1:1_answer",
+        "value": "",
+        "summary": "No answer given",
+        "readonly": false,
+        "mode": "points"
+    }
+}}
+<div class="qtype_graphplot-widget qtype_graphplot-mode-{{mode}}{{#readonly}} qtype_graphplot-readonly{{/readonly}}" id="{{id}}"
+        data-region="qtype_graphplot-widget" data-config="{{config}}">
+    <div class="qtype_graphplot-toolbar d-flex flex-wrap gap-2 align-items-center mb-2" role="toolbar"
+            aria-label="{{#str}}toolbar, qtype_graphplot{{/str}}" data-region="toolbar"></div>
+    <div class="qtype_graphplot-canvas" data-region="canvas"></div>
+    <div class="qtype_graphplot-controls mt-2" data-region="controls"></div>
+    <div class="qtype_graphplot-table mt-2" data-region="table"></div>
+    <div class="visually-hidden" aria-live="polite" aria-atomic="true" data-region="live"></div>
+    <input type="hidden" name="{{fieldname}}" value="{{value}}" data-region="answer">
+    <noscript>
+        <p class="alert alert-warning">{{#str}}noscript, qtype_graphplot{{/str}}</p>
+        <p>{{summary}}</p>
+    </noscript>
+</div>

@@ -1,1 +1,101 @@
-# moodle-qtype_graphplot
+# Graph plot question type for Moodle
+
+Interactive graph questions with server-side grading: students plot points and vectors, reshape or sketch curves,
+shape bar charts or shade regions, and Moodle marks the result against an answer key with tolerances.
+
+[![Moodle 4.5 to 5.3](https://img.shields.io/badge/Moodle-4.5%20to%205.3-f98012)](https://moodle.org)
+[![CI](https://github.com/Fliega/moodle-qtype_graphplot/actions/workflows/ci.yml/badge.svg)](https://github.com/Fliega/moodle-qtype_graphplot/actions/workflows/ci.yml)
+[![License: GPL v3+](https://img.shields.io/badge/License-GPL%20v3%2B-blue.svg)](LICENSE)
+
+Most graph questions in Moodle end up as an image plus a multiple choice. Graph plot lets students do the actual
+graphing work (shift a supply curve, sketch a derivative, build a skewed distribution, shade the feasible region of a
+linear programme) and grades it mathematically. Nothing the browser computes is trusted: the server normalises the
+response and runs the grading itself.
+
+> **Status:** 0.1.0 (alpha). The server side is complete; the interactive canvas, backup and restore, tests and
+> screenshots follow in the next releases. See the roadmap below.
+
+## Features
+
+- **Five interaction modes:** points and vectors, curve manipulation with parameter sliders, freehand sketch, bars and
+  distributions, region and inequality shading with solid or dashed boundaries.
+- **Five grading methods:**
+  - *Coordinate and vector tolerance:* distance with linear partial credit between an inner tolerance and a limit;
+    vectors by length, angle and (optionally) tail position; penalty for extra elements.
+  - *Curve comparison:* RMSE over sampled x values, log-spaced on logarithmic axes, with a coverage requirement for
+    sketches and piecewise targets ("2x + 3 on [-2, 4]").
+  - *Qualitative rules:* `shift right 2`, `increasing on [0, 5]`, `maximum at 3`, `root at -1`, `yintercept > 0`,
+    `value at 2 = 5`, `slope on [0, 4] < 0`, `asymptote y = 0 right`, `param a > 0`.
+  - *Bars and statistics:* bar heights, or mean, median, mode, variance, standard deviation, skewness, total and range
+    of the distribution the bars describe.
+  - *Region overlap:* intersection over union of the shaded area, plus a check that every linear boundary is drawn in
+    the right place and style (dashed for `<`, solid for `<=`).
+- **Answer key in plain text** with weights and a feedback callout per element.
+- **Random variables** per variant (`{a}` and `{=2*a}` in the question text, bare names in definitions).
+- **Reference layers:** fixed functions, vertical asymptotes and data points.
+- **Axes:** expression bounds such as `-2*pi`, linear, logarithmic and multiples-of-pi scales, minor grid lines,
+  snapping to the grid, half steps or free.
+- **Guardrails:** locked curve parameters, maximum number of elements and boundaries, all enforced on the server.
+- **Safe maths:** a recursive-descent expression parser with a fixed function list; no `eval()`.
+- Moodle XML import and export, combined feedback, hints and interactive behaviour.
+
+## Use cases
+
+- Economics: shift supply and demand curves and mark the new equilibrium.
+- Calculus: sketch f'(x) under a dashed f(x); transform functions with parameters.
+- Physics: draw force vectors or velocity-time graphs.
+- Statistics: build a distribution with a given mean and skewness.
+- Linear programming: shade the feasible region of a system of inequalities.
+
+## Requirements
+
+- Moodle 4.5 LTS to 5.3 (PHP 8.1 or later).
+- No external services, CDNs or PHP extensions beyond what Moodle needs, so it works on exam networks and with Safe
+  Exam Browser.
+
+## Installation
+
+1. Download the release zip from [Releases](https://github.com/Fliega/moodle-qtype_graphplot/releases), or clone this
+   repository into `question/type/graphplot` (Moodle 5.1 and later: `public/question/type/graphplot`).
+2. Visit *Site administration > Notifications* to finish the installation.
+3. Optional: set defaults for new questions in *Site administration > Plugins > Question types > Graph plot*.
+
+To uninstall, delete all graph plot questions, then use *Site administration > Plugins > Plugins overview*.
+
+## Configuration
+
+| Setting | Purpose |
+| --- | --- |
+| Default snapping | Snapping used for new questions. |
+| Default sample points | Number of x values at which curves are compared. |
+| Default region grid | Grid size used to compare shaded regions. |
+
+## Capabilities, privacy and web services
+
+Graph plot uses the standard question bank capabilities and adds none. It stores no personal data: answers are kept
+and exported by the question engine (privacy null provider). It has no web services.
+
+## Known limitations
+
+- The interactive canvas (student and authoring views) is not included in 0.1.0 yet.
+- Box plots and pie charts from the specification are not part of bar mode yet.
+- Region boundaries are straight lines; curved boundaries are graded on the shaded area only.
+
+## Roadmap
+
+- Backup and restore, styles for light and dark mode.
+- Interactive SVG canvas with keyboard control, undo and redo, the synced data table and the review overlay.
+- Visual answer key authoring on the preview canvas.
+- PHPUnit and Behat tests, screenshots, first beta.
+- Box plots, pie charts and curved region boundaries.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). Security problems: [SECURITY.md](SECURITY.md).
+
+## License and author
+
+Copyright 2026 [Fliega](https://github.com/Fliega). Licensed under the
+[GNU General Public License v3 or later](LICENSE).
+
+Use at your own risk.
