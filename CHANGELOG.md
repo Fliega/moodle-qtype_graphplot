@@ -2,6 +2,18 @@
 
 All notable changes to Graph plot are listed here.
 
+## 0.2.0
+
+Backup, restore and styles.
+
+- Course and question bank backup and restore of the graph settings, answer key and random variables, with links in
+  the combined feedback decoded on restore.
+- Restore recognises questions that already exist in the target bank (identity hash covers the answer key and
+  variables), so they are reused rather than duplicated.
+- Styles for the canvas, review overlay, feedback callouts and data table, built on the theme colour variables so
+  the graph follows light and dark mode, with visible focus rings and forced-colours support.
+- The Moodle app is not supported; see the known limitations in the README.
+
 ## 0.1.0
 
 Core question type and server-side grading.

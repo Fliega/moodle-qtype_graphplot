@@ -12,8 +12,8 @@ graphing work (shift a supply curve, sketch a derivative, build a skewed distrib
 linear programme) and grades it mathematically. Nothing the browser computes is trusted: the server normalises the
 response and runs the grading itself.
 
-> **Status:** 0.1.0 (alpha). The server side is complete; the interactive canvas, backup and restore, tests and
-> screenshots follow in the next releases. See the roadmap below.
+> **Status:** 0.2.0 (alpha). The server side, backup and restore, and styles are complete; the interactive canvas,
+> tests and screenshots follow in the next releases. See the roadmap below.
 
 ## Features
 
@@ -77,13 +77,14 @@ and exported by the question engine (privacy null provider). It has no web servi
 
 ## Known limitations
 
-- The interactive canvas (student and authoring views) is not included in 0.1.0 yet.
+- The interactive canvas (student and authoring views) is not included in 0.2.0 yet.
+- The Moodle app is not supported: the question needs the full canvas, so the app shows its standard message for
+  question types it cannot display. Attempts work in the browser.
 - Box plots and pie charts from the specification are not part of bar mode yet.
 - Region boundaries are straight lines; curved boundaries are graded on the shaded area only.
 
 ## Roadmap
 
-- Backup and restore, styles for light and dark mode.
 - Interactive SVG canvas with keyboard control, undo and redo, the synced data table and the review overlay.
 - Visual answer key authoring on the preview canvas.
 - PHPUnit and Behat tests, screenshots, first beta.
