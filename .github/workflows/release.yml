@@ -27,8 +27,8 @@ jobs:
       - name: Read version
         id: version
         run: |
-          release=$(sed -n "s/^\$plugin->release = '\(.*\)';/\1/p" version.php)
-          component=$(sed -n "s/^\$plugin->component = '\(.*\)';/\1/p" version.php)
+          release=$(sed -n "s/^\$plugin->release *= *'\([^']*\)'.*/\1/p" version.php)
+          component=$(sed -n "s/^\$plugin->component *= *'\([^']*\)'.*/\1/p" version.php)
           if [ -z "$release" ] || [ -z "$component" ]; then
             echo "Could not read release or component from version.php" >&2
             exit 1
