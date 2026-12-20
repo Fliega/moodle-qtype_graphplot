@@ -54,7 +54,7 @@ abstract class grader_base implements grader_interface {
      * Greedy matching is optimal for the well separated targets that graph
      * questions use and avoids the cost of a full assignment solver.
      *
-     * @param array> $scores [target index][student index] => score
+     * @param array $scores [target index][student index] => score
      * @return array<int, int|null> target index => student index or null
      */
     public static function match(array $scores): array {
