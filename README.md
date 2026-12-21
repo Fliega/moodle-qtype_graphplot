@@ -17,24 +17,27 @@ response and runs the grading itself.
 
 ## Features
 
-- **Five interaction modes:** points and vectors, curve manipulation with parameter sliders, freehand sketch, bars and
-  distributions, region and inequality shading with solid or dashed boundaries.
+- **Five interaction modes:** points, vectors, segments and rays (any mix of tools per question), curve manipulation
+  with parameter sliders, freehand sketch, bars, box plots and pie charts, region and inequality shading with solid or
+  dashed boundaries.
 - **Five grading methods:**
-  - *Coordinate and vector tolerance:* distance with linear partial credit between an inner tolerance and a limit;
-    vectors by length, angle and (optionally) tail position; penalty for extra elements.
+  - *Coordinate and vector tolerance:* distance with linear partial credit between an inner tolerance and a limit,
+    measured as a straight-line distance or per axis in grid steps (so x and y can have different units); vectors by
+    length, angle and (optionally) tail position; segments by both ends in either order; rays by origin and direction;
+    penalty for extra elements.
   - *Curve comparison:* RMSE over sampled x values, log-spaced on logarithmic axes, with a coverage requirement for
     sketches and piecewise targets ("2x + 3 on [-2, 4]").
   - *Qualitative rules:* `shift right 2`, `increasing on [0, 5]`, `maximum at 3`, `root at -1`, `yintercept > 0`,
     `value at 2 = 5`, `slope on [0, 4] < 0`, `asymptote y = 0 right`, `param a > 0`.
-  - *Bars and statistics:* bar heights, or mean, median, mode, variance, standard deviation, skewness, total and range
-    of the distribution the bars describe.
+  - *Bars and statistics:* bar heights, pie shares or box plot values, or mean, median, quartiles, interquartile range,
+    mode, variance, standard deviation, skewness, total and range of the distribution the bars or box plot describe.
   - *Region overlap:* intersection over union of the shaded area, plus a check that every linear boundary is drawn in
     the right place and style (dashed for `<`, solid for `<=`).
 - **Answer key in plain text** with weights and a feedback callout per element.
 - **Random variables** per variant (`{a}` and `{=2*a}` in the question text, bare names in definitions).
 - **Reference layers:** fixed functions, vertical asymptotes and data points.
-- **Axes:** expression bounds such as `-2*pi`, linear, logarithmic and multiples-of-pi scales, minor grid lines,
-  snapping to the grid, half steps or free.
+- **Axes:** expression bounds such as `-2*pi`, linear, logarithmic and multiples-of-pi scales, minor grid lines, a
+  polar grid for points mode, snapping to the grid, half steps or free.
 - **Guardrails:** locked curve parameters, maximum number of elements and boundaries, all enforced on the server.
 - **Safe maths:** a recursive-descent expression parser with a fixed function list; no `eval()`.
 - **Interactive SVG graph** that resizes with the page and follows the theme's light and dark colours: drag points,
@@ -89,13 +92,12 @@ and exported by the question engine (privacy null provider). It has no web servi
 
 - The Moodle app is not supported: the question needs the full canvas, so the app shows its standard message for
   question types it cannot display. Attempts work in the browser.
-- Box plots and pie charts from the specification are not part of bar mode yet.
 - Region boundaries are straight lines; curved boundaries are graded on the shaded area only.
 
 ## Roadmap
 
 - Screenshots, first beta.
-- Box plots, pie charts and curved region boundaries.
+- Curved region boundaries.
 
 ## Contributing
 

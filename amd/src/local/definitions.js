@@ -209,6 +209,47 @@ export default class Definitions {
     }
 
     /**
+     * Parse the two different ends of a segment or ray, joined by "--", "->" or nothing.
+     *
+     * @param {string} text the text
+     * @param {string} error language string used when the text is not two points
+     * @returns {number[]} [x1, y1, x2, y2]
+     */
+    twoPoints(text, error) {
+        let depth = 0;
+        let plain = '';
+        for (const ch of text) {
+            depth += {'(': 1, ')': -1}[ch] ?? 0;
+            plain += depth === 0 && '->→–—'.includes(ch) ? ' ' : ch;
+        }
+        const points = this.points(plain);
+        if (points.length !== 2 || (points[0][0] === points[1][0] && points[0][1] === points[1][1])) {
+            throw new ExpressionError(error, text.trim());
+        }
+        return [...points[0], ...points[1]];
+    }
+
+    /**
+     * Parse a segment "(x1, y1) -- (x2, y2)".
+     *
+     * @param {string} text the text
+     * @returns {number[]} [x1, y1, x2, y2]
+     */
+    segment(text) {
+        return this.twoPoints(text, 'errorsegment');
+    }
+
+    /**
+     * Parse a ray "(x1, y1) -> (x2, y2)" from the first point through the second.
+     *
+     * @param {string} text the text
+     * @returns {number[]} [x1, y1, x2, y2]
+     */
+    ray(text) {
+        return this.twoPoints(text, 'errorray');
+    }
+
+    /**
      * Parse an equation "2*x + 3" with an optional domain "on [a, b]".
      *
      * @param {string} text the text
@@ -318,15 +359,20 @@ export default class Definitions {
     }
 
     /**
-     * Parse the starting elements of a points question, one point list or vector per line.
+     * Parse the starting elements of a points question: per line a point list, a vector,
+     * "segment (0, 0) -- (2, 1)" or "ray (0, 0) -> (2, 1)".
      *
      * @param {string} text all lines
-     * @returns {{points: number[][], vectors: number[][]}}
+     * @returns {{points: number[][], vectors: number[][], segments: number[][], rays: number[][]}}
      */
     initialElements(text) {
-        const elements = {points: [], vectors: []};
+        const elements = {points: [], vectors: [], segments: [], rays: []};
         text.split(/\r\n|\r|\n/).filter((line) => line.trim() !== '').forEach((line) => {
-            if (/->|→/.test(line)) {
+            const named = line.trim().match(/^(segment|ray)s?\b([^]*)$/i);
+            if (named) {
+                const kind = named[1].toLowerCase();
+                elements[kind + 's'].push(kind === 'ray' ? this.ray(named[2]) : this.segment(named[2]));
+            } else if (/->|→/.test(line)) {
                 elements.vectors.push(this.vector(line));
             } else {
                 elements.points.push(...this.points(line));

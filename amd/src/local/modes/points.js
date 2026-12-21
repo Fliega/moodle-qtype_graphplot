@@ -14,7 +14,7 @@
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * Placing points and vectors.
+ * Placing points, vectors, segments and rays.
  *
  * @module     qtype_graphplot/local/modes/points
  * @copyright  2026 Fliega {@link https://github.com/Fliega}
@@ -25,16 +25,44 @@
 import Mode from 'qtype_graphplot/local/modes/base';
 import {formatNumber} from 'qtype_graphplot/graph_engine';
 
-/** @type {number} Distance in pixels at which the shaft of a vector can be grabbed. */
+/** @type {number} Distance in pixels at which the shaft of a line can be grabbed. */
 const REACH = 7;
 
 /**
- * Points and vectors mode. Handle keys are p:index and v:index:end, end 0 being the tail.
+ * Elements with two ends: the state key, handle letter and strings of each kind.
+ *
+ * @type {Object<string, Object>}
+ */
+const LINES = {
+    vector: {key: 'vectors', letter: 'v', handles: ['handlevectorstart', 'handlevectorend'], row: 'vectorno',
+        columns: ['startx', 'starty', 'endx', 'endy'], add: 'addvector'},
+    segment: {key: 'segments', letter: 's', handles: ['handlesegment', 'handlesegment'], row: 'segmentno',
+        columns: ['startx', 'starty', 'endx', 'endy'], add: 'addsegment'},
+    ray: {key: 'rays', letter: 'r', handles: ['handleray', 'handleraythrough'], row: 'rayno',
+        columns: ['startx', 'starty', 'throughx', 'throughy'], add: 'addray'},
+};
+
+/** @type {Object<string, string>} Kind of each handle letter. */
+const KINDS = {p: 'point', v: 'vector', s: 'segment', r: 'ray'};
+
+/**
+ * Points, vectors, segments and rays. Handle keys are p:index and letter:index:end
+ * (v, s or r), end 0 being the start.
  */
 export default class PointsMode extends Mode {
     /** @inheritdoc */
     tools() {
-        return {points: ['point'], vectors: ['vector'], both: ['point', 'vector']}[this.config.pointtools];
+        return this.config.pointtools;
+    }
+
+    /**
+     * State key of the list that holds a kind of element.
+     *
+     * @param {string} kind point, vector, segment or ray
+     * @returns {string}
+     */
+    listKey(kind) {
+        return kind === 'point' ? 'points' : LINES[kind].key;
     }
 
     /**
@@ -44,21 +72,33 @@ export default class PointsMode extends Mode {
      */
     paint(state) {
         const {engine} = this;
-        state.vectors.forEach((v, i) => {
-            const status = this.statusClass('vector', i);
-            const selected = this.widget.selected?.startsWith(`v:${i}:`) ? ' selected-line' : '';
-            engine.arrow(v, 'vector' + status + selected, 'arrowhead' + status);
+        Object.entries(LINES).forEach(([kind, {key, letter}]) => {
+            (state[key] ?? []).forEach((v, i) => {
+                const status = this.statusClass(kind, i);
+                const selected = this.widget.selected?.startsWith(`${letter}:${i}:`) ? ' selected-line' : '';
+                if (kind === 'vector') {
+                    engine.arrow(v, 'vector' + status + selected, 'arrowhead' + status);
+                } else if (kind === 'ray') {
+                    engine.ray(v, 'vector' + status + selected);
+                } else {
+                    engine.segment([v.slice(0, 2), v.slice(2)], 'vector' + status + selected);
+                }
+            });
         });
         this.paintPending();
-        state.vectors.forEach((v, i) => {
-            if (!this.config.readonly) {
+        Object.entries(LINES).forEach(([kind, {key, letter, handles}]) => {
+            (state[key] ?? []).forEach((v, i) => {
                 [0, 1].forEach((end) => {
                     const [x, y] = v.slice(end * 2, end * 2 + 2);
-                    const label = this.str(end ? 'handlevectorend' : 'handlevectorstart',
-                        {number: i + 1, x: formatNumber(x), y: formatNumber(y)});
-                    this.pointHandle(`v:${i}:${end}`, [x, y], {label, r: 6, names: end ? 'handle handle-head' : 'handle'});
+                    const label = this.str(handles[end], {number: i + 1, end: end + 1, x: formatNumber(x), y: formatNumber(y)});
+                    // Segment ends and ray starts are drawn as points, so the element is visible when read only.
+                    const shown = !this.config.readonly || kind !== 'vector';
+                    if (shown) {
+                        const names = (end && kind !== 'segment' ? 'handle handle-head' : 'handle') + this.statusClass(kind, i);
+                        this.pointHandle(`${letter}:${i}:${end}`, [x, y], {label, r: 6, names});
+                    }
                 });
-            }
+            });
         });
         state.points.forEach(([x, y], i) => {
             const label = this.str('handlepoint', {number: i + 1, x: formatNumber(x), y: formatNumber(y)});
@@ -67,18 +107,24 @@ export default class PointsMode extends Mode {
     }
 
     /**
-     * The vector whose shaft is under the pointer.
+     * The two-ended element whose shaft is under the pointer.
      *
      * @param {Object} pos pointer position
-     * @returns {number} index, or -1
+     * @returns {{kind: string, index: number}|null}
      */
-    vectorAt(pos) {
-        return this.widget.state.vectors.findIndex((v) => {
-            const [ax, ay] = [this.engine.toX(v[0]), this.engine.toY(v[1])];
-            const [dx, dy] = [this.engine.toX(v[2]) - ax, this.engine.toY(v[3]) - ay];
-            const t = Math.max(0, Math.min(1, ((pos.px - ax) * dx + (pos.py - ay) * dy) / (dx * dx + dy * dy || 1)));
-            return Math.hypot(ax + t * dx - pos.px, ay + t * dy - pos.py) <= REACH;
-        });
+    lineAt(pos) {
+        for (const [kind, {key}] of Object.entries(LINES)) {
+            const index = (this.widget.state[key] ?? []).findIndex((v) => {
+                const [ax, ay] = [this.engine.toX(v[0]), this.engine.toY(v[1])];
+                const [dx, dy] = [this.engine.toX(v[2]) - ax, this.engine.toY(v[3]) - ay];
+                const t = Math.max(0, Math.min(1, ((pos.px - ax) * dx + (pos.py - ay) * dy) / (dx * dx + dy * dy || 1)));
+                return Math.hypot(ax + t * dx - pos.px, ay + t * dy - pos.py) <= REACH;
+            });
+            if (index >= 0) {
+                return {kind, index};
+            }
+        }
+        return null;
     }
 
     /**
@@ -89,10 +135,11 @@ export default class PointsMode extends Mode {
      */
     down(pos, hit) {
         const {widget} = this;
-        const drawing = widget.tool === 'vector';
-        // Several vectors often share a start, so only a selected start or a head can be grabbed while drawing.
-        const reuse = drawing && hit && widget.selected !== hit && !/^v:\d+:1$/.test(hit)
-            && widget.state.vectors.length < this.config.maxelements;
+        const drawing = LINES[widget.tool] !== undefined;
+        const count = (widget.state[this.listKey(widget.tool)] ?? []).length;
+        // Several elements often share a start, so only a selected start or a far end can be grabbed while drawing.
+        const reuse = drawing && hit && widget.selected !== hit && !/^[vsr]:\d+:1$/.test(hit)
+            && count < this.config.maxelements;
         if (this.pending || reuse) {
             this.startSegment(pos);
             this.drag.origin = hit;
@@ -103,12 +150,13 @@ export default class PointsMode extends Mode {
             this.drag = {kind: 'handle', key: hit};
             return;
         }
-        const shaft = this.vectorAt(pos);
-        if (shaft >= 0) {
-            widget.select(`v:${shaft}:1`);
-            this.drag = {kind: 'shaft', index: shaft, from: pos, vector: widget.state.vectors[shaft]};
+        const shaft = this.lineAt(pos);
+        if (shaft) {
+            const {key, letter} = LINES[shaft.kind];
+            widget.select(`${letter}:${shaft.index}:1`);
+            this.drag = {kind: 'shaft', key, index: shaft.index, from: pos, line: widget.state[key][shaft.index]};
         } else if (drawing) {
-            if (this.hasRoom(widget.state.vectors.length, this.config.maxelements)) {
+            if (this.hasRoom(count, this.config.maxelements)) {
                 this.startSegment(pos);
             }
         } else if (this.hasRoom(widget.state.points.length, this.config.maxelements)) {
@@ -149,12 +197,13 @@ export default class PointsMode extends Mode {
         if (drag?.kind === 'segment') {
             const end = [pos.sx, pos.sy];
             if (drag.origin && this.pending[0] === end[0] && this.pending[1] === end[1]) {
-                // A click on an existing element selects it instead of starting a vector there.
+                // A click on an existing element selects it instead of starting a new one there.
                 this.cancel();
                 widget.select(drag.origin);
                 return;
             }
-            this.finishSegment(end, (v) => this.addVector(v));
+            const tool = widget.tool;
+            this.finishSegment(end, (v) => this.addLine(tool, v));
         } else if (widget.draft) {
             widget.commit(widget.draft);
             widget.select(widget.selected);
@@ -169,9 +218,9 @@ export default class PointsMode extends Mode {
      */
     place(x, y) {
         const {state, tool} = this.widget;
-        if (tool === 'vector') {
-            if (this.pending || this.hasRoom(state.vectors.length, this.config.maxelements)) {
-                this.placeEnd(x, y, (v) => this.addVector(v));
+        if (LINES[tool]) {
+            if (this.pending || this.hasRoom(state[LINES[tool].key].length, this.config.maxelements)) {
+                this.placeEnd(x, y, (v) => this.addLine(tool, v));
             }
         } else if (this.hasRoom(state.points.length, this.config.maxelements)) {
             this.widget.commit(this.withPoint(x, y));
@@ -190,7 +239,7 @@ export default class PointsMode extends Mode {
     nudge(key, dx, dy, fine) {
         const {state} = this.widget;
         const [x, y] = this.locate(state, key);
-        const [nx, ny] = [this.engine.step('x', x, dx, fine), this.engine.step('y', y, dy, fine)];
+        const [nx, ny] = this.engine.stepPoint(x, y, dx, dy, fine);
         this.widget.commit(this.moved(state, key, nx, ny), 'nudge:' + key);
         this.widget.announceText(this.pair(...this.locate(this.widget.state, key)));
     }
@@ -203,12 +252,12 @@ export default class PointsMode extends Mode {
      * @returns {number[]}
      */
     locate(state, key) {
-        const [type, index, end] = key.split(':');
-        return type === 'p' ? state.points[index] : state.vectors[index].slice(end * 2, end * 2 + 2);
+        const [letter, index, end] = key.split(':');
+        return letter === 'p' ? state.points[index] : state[LINES[KINDS[letter]].key][index].slice(end * 2, end * 2 + 2);
     }
 
     /**
-     * The answer with one handle moved. A vector never shrinks to a point.
+     * The answer with one handle moved. A two-ended element never shrinks to a point.
      *
      * @param {Object} state the answer
      * @param {string} key handle key
@@ -217,41 +266,42 @@ export default class PointsMode extends Mode {
      * @returns {Object}
      */
     moved(state, key, x, y) {
-        const [type, index, end] = key.split(':').map((part, i) => (i ? Number(part) : part));
-        if (type === 'p') {
+        const [letter, index, end] = key.split(':').map((part, i) => (i ? Number(part) : part));
+        if (letter === 'p') {
             return {...state, points: state.points.map((p, i) => (i === index ? [x, y] : p))};
         }
-        const vectors = state.vectors.map((v, i) => {
+        const list = LINES[KINDS[letter]].key;
+        const lines = state[list].map((v, i) => {
             if (i !== index) {
                 return v;
             }
             const next = end ? [v[0], v[1], x, y] : [x, y, v[2], v[3]];
             return next[0] === next[2] && next[1] === next[3] ? v : next;
         });
-        return {...state, vectors};
+        return {...state, [list]: lines};
     }
 
     /**
-     * The answer with a whole vector moved.
+     * The answer with a whole two-ended element moved.
      *
      * @param {Object} drag what is being dragged
-     * @param {number} drag.index vector number
+     * @param {string} drag.key state key of the list
+     * @param {number} drag.index element number
      * @param {Object} drag.from pointer position at the start
-     * @param {number[]} drag.vector the vector at the start
+     * @param {number[]} drag.line the element at the start
      * @param {Object} pos pointer position
      * @returns {Object}
      */
-    shifted({index, from, vector}, pos) {
+    shifted({key, index, from, line}, pos) {
         const {engine} = this;
-        const x = engine.snap('x', vector[0] + pos.x - from.x);
-        const y = engine.snap('y', vector[1] + pos.y - from.y);
-        const next = [x, y, vector[2] + x - vector[0], vector[3] + y - vector[1]].map((value) => Number(value.toFixed(6)));
+        const [x, y] = engine.snapPoint(line[0] + pos.x - from.x, line[1] + pos.y - from.y);
+        const next = [x, y, line[2] + x - line[0], line[3] + y - line[1]].map((value) => Number(value.toFixed(6)));
         const {state, draft} = this.widget;
-        // Stop at the edge instead of bending the vector.
+        // Stop at the edge instead of bending the element.
         if (engine.clamp('x', next[2]) !== next[2] || engine.clamp('y', next[3]) !== next[3]) {
             return draft ?? state;
         }
-        return {...state, vectors: state.vectors.map((v, i) => (i === index ? next : v))};
+        return {...state, [key]: state[key].map((v, i) => (i === index ? next : v))};
     }
 
     /**
@@ -267,14 +317,16 @@ export default class PointsMode extends Mode {
     }
 
     /**
-     * Add a vector.
+     * Add a vector, segment or ray.
      *
-     * @param {number[]} vector [x1, y1, x2, y2]
+     * @param {string} kind vector, segment or ray
+     * @param {number[]} line [x1, y1, x2, y2]
      */
-    addVector(vector) {
+    addLine(kind, line) {
         const {state} = this.widget;
-        this.widget.commit({...state, vectors: [...state.vectors, vector]});
-        this.widget.announce('announceplaced', {x: vector[2], y: vector[3]});
+        const {key} = LINES[kind];
+        this.widget.commit({...state, [key]: [...state[key], line]});
+        this.widget.announce('announceplaced', {x: line[2], y: line[3]});
     }
 
     /**
@@ -284,11 +336,9 @@ export default class PointsMode extends Mode {
      */
     remove(key) {
         const {state} = this.widget;
-        const [type, index] = key.split(':');
-        const without = (list) => list.filter((item, i) => i !== Number(index));
-        this.widget.commit(type === 'p'
-            ? {...state, points: without(state.points)}
-            : {...state, vectors: without(state.vectors)});
+        const [letter, index] = key.split(':');
+        const list = this.listKey(KINDS[letter]);
+        this.widget.commit({...state, [list]: state[list].filter((item, i) => i !== Number(index))});
     }
 
     /**
@@ -300,6 +350,7 @@ export default class PointsMode extends Mode {
         const {state} = this.widget;
         const {str, engine} = this;
         const set = (key, x, y) => this.widget.commit(this.moved(this.widget.state, key, x, y));
+        const middle = () => engine.snapPoint(engine.valueAt('x', 0.5), engine.valueAt('y', 0.5));
         const tables = [];
         const tools = this.tools();
         if (tools.includes('point')) {
@@ -316,32 +367,32 @@ export default class PointsMode extends Mode {
                     remove: () => this.remove(`p:${i}`),
                 })),
                 add: {label: str('addpoint'), run: () => this.ifRoom(state.points.length, () => this.widget.commit(
-                    this.withPoint(engine.snap('x', engine.valueAt('x', 0.5)), engine.snap('y', engine.valueAt('y', 0.5)))))},
+                    this.withPoint(...middle())))},
             });
         }
-        if (tools.includes('vector')) {
+        Object.entries(LINES).filter(([kind]) => tools.includes(kind)).forEach(([kind, {key, letter, row, columns, add}]) => {
             tables.push({
-                key: 'vectors',
-                caption: str('vectors'),
-                columns: [str('startx'), str('starty'), str('endx'), str('endy')],
-                rows: state.vectors.map((v, i) => ({
-                    name: this.rowName(str('vectorno', {number: i + 1}), 'vector', i),
+                key,
+                caption: str(key),
+                columns: columns.map((column) => str(column)),
+                rows: state[key].map((v, i) => ({
+                    name: this.rowName(str(row, {number: i + 1}), kind, i),
                     cells: v.map((value, c) => ({
                         axis: c % 2 ? 'y' : 'x',
                         value,
                         set: (entered) => {
-                            const next = this.widget.state.vectors[i].map((old, k) => (k === c ? entered : old));
-                            set(`v:${i}:${c < 2 ? 0 : 1}`, ...(c < 2 ? next.slice(0, 2) : next.slice(2)));
+                            const next = this.widget.state[key][i].map((old, k) => (k === c ? entered : old));
+                            set(`${letter}:${i}:${c < 2 ? 0 : 1}`, ...(c < 2 ? next.slice(0, 2) : next.slice(2)));
                         },
                     })),
-                    remove: () => this.remove(`v:${i}:0`),
+                    remove: () => this.remove(`${letter}:${i}:0`),
                 })),
-                add: {label: str('addvector'), run: () => this.ifRoom(state.vectors.length, () => {
-                    const [x, y] = [engine.snap('x', engine.valueAt('x', 0.5)), engine.snap('y', engine.valueAt('y', 0.5))];
-                    this.addVector([x, y, engine.step('x', x, 1, false), y]);
+                add: {label: str(add), run: () => this.ifRoom(state[key].length, () => {
+                    const [x, y] = middle();
+                    this.addLine(kind, [x, y, engine.step('x', x, 1, false), y]);
                 })},
             });
-        }
+        });
         return tables;
     }
 

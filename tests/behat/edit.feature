@@ -25,7 +25,7 @@ Feature: Edit a graph plot question
     When I am on the "graphplot-001" "core_question > edit" page logged in as teacher
     Then the following fields match these values:
       | Question name    | graphplot-001      |
-      | Interaction mode | Points and vectors |
+      | Interaction mode | Points, vectors and lines |
       | targetdef[0]     | (1, a)             |
       | targetdef[1]     | (0, 0) -> (2, 3)   |
       | targettol[0]     | 0.25               |

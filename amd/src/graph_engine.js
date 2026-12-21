@@ -34,6 +34,12 @@ const PI_DENOMINATORS = [1, 2, 3, 4, 6, 8, 12];
 /** @type {number} Most grid lines drawn per axis. */
 const MAX_LINES = 400;
 
+/** @type {number} Degrees between the labelled lines of a polar grid. */
+const POLAR_MAJOR = 30;
+
+/** @type {number} Degrees between the lines of a polar grid that points snap to. */
+const POLAR_STEP = 15;
+
 /**
  * Add the component prefix to class names.
  *
@@ -96,12 +102,16 @@ export class GraphEngine {
      * @param {Object} options settings
      * @param {Function} options.painter draws the content, called with the engine
      * @param {string[]} [options.barlabels] labels that replace the x ticks
+     * @param {string} [options.chart] bars, boxplot or pie for bar questions
      */
-    constructor(container, axis, {painter, barlabels = null}) {
+    constructor(container, axis, {painter, barlabels = null, chart = null}) {
         this.container = container;
         this.painter = painter;
+        this.chart = chart;
         this.handles = new Map();
         this.svg = this.element('svg', {direction: 'ltr'});
+        // Polar grid lines are clipped at the edge of the plot area like the content.
+        this.backdrop = this.element('svg', {overflow: 'hidden', 'aria-hidden': 'true'}, this.svg);
         this.frame = this.element('g', {'aria-hidden': 'true'}, this.svg);
         // The nested svg clips curves at the edge of the plot area.
         this.plotarea = this.element('svg', {overflow: 'hidden', 'aria-hidden': 'true'}, this.svg);
@@ -143,11 +153,22 @@ export class GraphEngine {
      *
      * @param {Object} axis axis settings
      * @param {string[]|null} barlabels labels that replace the x ticks
+     * @param {string|null} chart chart type of a bar question
      */
-    setAxis(axis, barlabels = null) {
+    setAxis(axis, barlabels = null, chart = this.chart) {
         this.axis = axis;
         this.barlabels = barlabels;
+        this.chart = chart;
         this.layout();
+    }
+
+    /**
+     * Whether the grid is polar.
+     *
+     * @returns {boolean}
+     */
+    get polar() {
+        return this.axis.grid === 'polar';
     }
 
     /**
@@ -162,19 +183,31 @@ export class GraphEngine {
         const height = this.height || 480;
         this.svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
 
-        const yticks = this.ticks('y');
+        // A pie chart has no axes.
+        const bare = this.chart === 'pie';
+        const yticks = bare ? [] : this.ticks('y');
         const longest = Math.max(1, ...yticks.map((tick) => (tick.label ?? '').length));
-        const left = 12 + 7 * longest + (axis.ylabel ? 18 : 0);
-        const bottom = height - 24 - (axis.xlabel ? 18 : 0);
-        this.plot = {left, top: 12, right: width - 16, bottom};
+        const left = bare ? 12 : 12 + 7 * longest + (axis.ylabel ? 18 : 0);
+        const bottom = height - (bare ? 12 : 24 + (axis.xlabel ? 18 : 0));
+        this.plot = {left, top: 12, right: width - (bare ? 12 : 16), bottom};
         this.plot.width = this.plot.right - left;
         this.plot.height = bottom - this.plot.top;
         const {top, right} = this.plot;
         const box = {x: left, y: top, width: Math.max(1, this.plot.width), height: Math.max(1, this.plot.height)};
-        Object.entries(box).forEach(([key, value]) => this.plotarea.setAttribute(key, value));
-        this.plotarea.setAttribute('viewBox', Object.values(box).join(' '));
+        [this.plotarea, this.backdrop].forEach((area) => {
+            Object.entries(box).forEach(([key, value]) => area.setAttribute(key, value));
+            area.setAttribute('viewBox', Object.values(box).join(' '));
+        });
 
         this.frame.replaceChildren();
+        this.backdrop.replaceChildren();
+        if (bare) {
+            this.refresh();
+            return;
+        }
+        if (this.polar) {
+            this.drawPolarGrid();
+        }
         this.drawYTicks(yticks);
         if (this.barlabels) {
             this.drawBarLabels();
@@ -303,7 +336,107 @@ export class GraphEngine {
      * @param {Object} tick the grid line
      */
     gridLine(ends, tick) {
-        this.element('line', {...ends, 'class': cls('grid' + (tick.label === null ? ' grid-minor' : ''))}, this.frame);
+        if (!this.polar) {
+            this.element('line', {...ends, 'class': cls('grid' + (tick.label === null ? ' grid-minor' : ''))}, this.frame);
+        }
+    }
+
+    /**
+     * Draw circles around the origin, one x grid step apart, and lines through it every 15 degrees.
+     */
+    drawPolarGrid() {
+        const {xmin, xmax, ymin, ymax, xstep, xminor} = this.axis;
+        const reach = Math.max(...[[xmin, ymin], [xmin, ymax], [xmax, ymin], [xmax, ymax]].map(([x, y]) => Math.hypot(x, y)));
+        const divisions = xminor + 1;
+        const count = Math.min(MAX_LINES, Math.ceil(reach / xstep * divisions));
+        const [cx, cy] = [this.toX(0), this.toY(0)];
+        for (let i = 1; i <= count; i++) {
+            const r = i * xstep / divisions;
+            this.element('ellipse', {cx, cy, rx: this.toX(r) - cx, ry: cy - this.toY(r),
+                'class': cls('grid' + (i % divisions ? ' grid-minor' : ''))}, this.backdrop);
+        }
+        for (let degrees = 0; degrees < 360; degrees += POLAR_STEP) {
+            const angle = degrees * Math.PI / 180;
+            this.element('line', {x1: cx, y1: cy, x2: this.toX(reach * Math.cos(angle)), y2: this.toY(reach * Math.sin(angle)),
+                'class': cls('grid' + (degrees % POLAR_MAJOR ? ' grid-minor' : ''))}, this.backdrop);
+        }
+    }
+
+    /**
+     * Radius and angle in degrees (0 to 360) of a point.
+     *
+     * @param {number} x x coordinate
+     * @param {number} y y coordinate
+     * @returns {{r: number, theta: number}}
+     */
+    toPolar(x, y) {
+        const theta = Math.atan2(y, x) * 180 / Math.PI;
+        return {r: Math.hypot(x, y), theta: theta < -1e-9 ? theta + 360 : Math.max(0, theta)};
+    }
+
+    /**
+     * The point at a radius and an angle, or null when it is outside the visible range.
+     *
+     * @param {number} r radius
+     * @param {number} theta angle in degrees
+     * @returns {number[]|null}
+     */
+    fromPolar(r, theta) {
+        const angle = theta * Math.PI / 180;
+        const point = [this.tidy('x', r * Math.cos(angle)), this.tidy('y', r * Math.sin(angle))];
+        const inside = Math.abs(point[0] - r * Math.cos(angle)) < 1e-3 * this.axis.xstep
+            && Math.abs(point[1] - r * Math.sin(angle)) < 1e-3 * this.axis.ystep;
+        return inside ? point : null;
+    }
+
+    /**
+     * Move a point to the nearest snap position, on circles and lines for a polar grid.
+     *
+     * @param {number} x x coordinate
+     * @param {number} y y coordinate
+     * @returns {number[]}
+     */
+    snapPoint(x, y) {
+        if (!this.polar || this.axis.snap === 'free') {
+            return [this.snap('x', x), this.snap('y', y)];
+        }
+        const {r, theta} = this.toPolar(x, y);
+        const [rstep, astep] = [this.snapStep('x'), POLAR_STEP / (this.axis.snap === 'grid' ? 1 : 2)];
+        let radius = Math.round(r / rstep) * rstep;
+        // Step inwards until the point is visible.
+        while (radius > 0) {
+            const point = this.fromPolar(radius, Math.round(theta / astep) * astep);
+            if (point) {
+                return point;
+            }
+            radius -= rstep;
+        }
+        return [this.snap('x', 0), this.snap('y', 0)];
+    }
+
+    /**
+     * Next position of a point for an arrow key. On a polar grid left and right
+     * turn around the origin and up and down move outwards and inwards.
+     *
+     * @param {number} x x coordinate
+     * @param {number} y y coordinate
+     * @param {number} dx horizontal direction
+     * @param {number} dy vertical direction
+     * @param {boolean} fine small steps
+     * @returns {number[]}
+     */
+    stepPoint(x, y, dx, dy, fine) {
+        if (!this.polar) {
+            return [this.step('x', x, dx, fine), this.step('y', y, dy, fine)];
+        }
+        const {r, theta} = this.toPolar(x, y);
+        const free = fine || this.axis.snap === 'free';
+        const astep = fine ? 1 : POLAR_STEP / (this.axis.snap === 'half' ? 2 : 1);
+        const rstep = fine ? this.axis.xstep / 10 : this.snapStep('x');
+        const round = (value, step) => (free ? value : Math.round(value / step) * step);
+        const radius = Math.max(0, round(r + dy * rstep, rstep));
+        const angle = round(theta + dx * astep, astep);
+        return this.fromPolar(radius, angle) ?? [x, y];
     }
 
     /**
@@ -524,7 +657,8 @@ export class GraphEngine {
         const py = Math.min(bottom, Math.max(top, (event.clientY - box.top) * (this.height || 480) / box.height));
         const x = this.tidy('x', this.fromX(px));
         const y = this.tidy('y', this.fromY(py));
-        return {px, py, x, y, sx: this.snap('x', this.fromX(px)), sy: this.snap('y', this.fromY(py))};
+        const [sx, sy] = this.snapPoint(this.fromX(px), this.fromY(py));
+        return {px, py, x, y, sx, sy};
     }
 
     /**
@@ -634,6 +768,28 @@ export class GraphEngine {
     }
 
     /**
+     * Draw a ray from its start through a second point to the edge of the graph.
+     *
+     * @param {number[]} coords [x1, y1, x2, y2]
+     * @param {string} names class names without prefix
+     */
+    ray([x1, y1, x2, y2], names) {
+        const [dx, dy] = [x2 - x1, y2 - y1];
+        const {xmin, xmax, ymin, ymax} = this.axis;
+        const exits = [];
+        if (dx !== 0) {
+            exits.push(((dx > 0 ? xmax : xmin) - x1) / dx);
+        }
+        if (dy !== 0) {
+            exits.push(((dy > 0 ? ymax : ymin) - y1) / dy);
+        }
+        const t = Math.max(1, Math.min(...exits));
+        if (Number.isFinite(t)) {
+            this.segment([[x1, y1], [x1 + t * dx, y1 + t * dy]], names);
+        }
+    }
+
+    /**
      * Draw an arrow.
      *
      * @param {number[]} coords [x1, y1, x2, y2]
@@ -717,7 +873,7 @@ export class GraphEngine {
      */
     tooltip(position, text = '', crosshair = false) {
         this.hover.replaceChildren();
-        if (!position) {
+        if (!position || (text === '' && !crosshair)) {
             return;
         }
         const {px, py} = position;

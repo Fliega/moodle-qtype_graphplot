@@ -26,21 +26,23 @@ import {getStrings} from 'core/str';
 
 /** @type {string[]} Strings used by the student widget. */
 const KEYS = [
-    'addboundary', 'addpoint', 'addshading', 'addstroke', 'addvector', 'announcecancelled', 'announceinvalid',
-    'announcelimit', 'announcenoroom', 'announceplaced', 'announceredone', 'announceremoved', 'announcereset',
-    'announceshaded',
-    'announcestarted', 'announceundone', 'announceunshaded', 'boundaries', 'boundaryno', 'boundarystyle', 'dashed',
-    'datatable', 'deleteelement', 'deleteselected', 'endx', 'endy', 'graphlabel', 'graphlabelreadonly', 'handleboundary',
-    'handlecurve', 'handlepoint', 'handleseed', 'handlevectorend', 'handlevectorstart', 'handlevertex', 'height',
-    'hintbars', 'hintboundary', 'hintcurve', 'hintcurveslider', 'hinterase', 'hintfreehand', 'hintline', 'hintpoint',
-    'hintshade', 'hintvector', 'keyboardhelp', 'newline', 'paramlockednote', 'paramslider', 'pointno', 'points', 'redo',
-    'resetgraph', 'seedno', 'shadedareas', 'solid', 'startx', 'starty', 'statuscorrect', 'statusincorrect', 'statuspartial',
-    'strokeno', 'strokepoints', 'strokepointsvalue', 'strokes', 'togglestyle', 'tool_boundary', 'tool_erase', 'tool_freehand',
-    'tool_line', 'tool_point', 'tool_shade', 'tool_vector', 'undo', 'vectorno', 'vectors', 'xvalue', 'yvalue',
+    'addboundary', 'addpoint', 'addray', 'addsegment', 'addshading', 'addstroke', 'addvector', 'announcecancelled',
+    'announceinvalid', 'announcelimit', 'announcenoroom', 'announceplaced', 'announceredone', 'announceremoved',
+    'announcereset', 'announceshaded', 'announcestarted', 'announceundone', 'announceunshaded', 'boundaries', 'boundaryno',
+    'boundarystyle', 'dashed', 'datatable', 'deleteelement', 'deleteselected', 'endx', 'endy', 'graphlabel',
+    'graphlabelreadonly', 'handleboundary', 'handlecurve', 'handlepieboundary', 'handlepoint', 'handleray', 'handleraythrough',
+    'handleseed', 'handlesegment', 'handlevectorend', 'handlevectorstart', 'handlevertex', 'height', 'hintbars', 'hintboundary',
+    'hintboxplot', 'hintcurve', 'hintcurveslider', 'hinterase', 'hintfreehand', 'hintline', 'hintpie', 'hintpoint', 'hintray',
+    'hintsegment', 'hintshade', 'hintvector', 'keyboardhelp', 'newline', 'paramlockednote', 'paramslider', 'piesharetext',
+    'pointno', 'points', 'polarposition', 'rayno', 'rays', 'redo', 'resetgraph', 'seedno', 'segmentno', 'segments',
+    'shadedareas', 'share', 'solid', 'startx', 'starty', 'statuscorrect', 'statusincorrect', 'statuspartial', 'strokeno',
+    'strokepoints', 'strokepointsvalue', 'strokes', 'throughx', 'throughy', 'togglestyle', 'tool_boundary', 'tool_erase',
+    'tool_freehand', 'tool_line', 'tool_point', 'tool_ray', 'tool_segment', 'tool_shade', 'tool_vector', 'undo', 'value',
+    'vectorno', 'vectors', 'xvalue', 'yvalue',
 ];
 
 /** @type {string[]} Placeholders used in these strings. */
-const PLACEHOLDERS = ['end', 'max', 'name', 'number', 'point', 'style', 'x', 'y'];
+const PLACEHOLDERS = ['end', 'from', 'max', 'name', 'number', 'point', 'style', 'to', 'x', 'y'];
 
 /**
  * Load the strings.

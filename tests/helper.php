@@ -47,7 +47,7 @@ use qtype_graphplot\local\target;
 class qtype_graphplot_test_helper extends question_test_helper {
     #[\Override]
     public function get_test_questions() {
-        return ['points', 'curve', 'sketch', 'bars', 'region', 'rules'];
+        return ['points', 'curve', 'sketch', 'bars', 'region', 'rules', 'lines', 'boxplot', 'pie'];
     }
 
     /**
@@ -306,6 +306,90 @@ class qtype_graphplot_test_helper extends question_test_helper {
      */
     public function make_graphplot_question_bars(): qtype_graphplot_question {
         return $this->make_from_form($this->get_graphplot_question_form_data_bars());
+    }
+
+    /**
+     * Points mode with a segment and a ray on a polar grid, distances measured along x and y.
+     *
+     * @return stdClass
+     */
+    public function get_graphplot_question_form_data_lines(): stdClass {
+        $form = $this->base_form_data(
+            'Draw a segment and a ray',
+            '<p>Draw the segment from (-2, 1) to (2, 1) and the ray from the origin through (2, 2).</p>',
+            'points',
+            'coordinate'
+        );
+        $form->pointtools = 'segment,ray';
+        $form->gridtype = 'polar';
+        $form->pointdistance = 'axes';
+        $form->initialpoints = 'segment (0, -2) -- (1, -2)';
+        $this->add_target($form, 'segment', '(-2, 1) -- (2, 1)', '0.25', '1', 'Check both ends of the segment.');
+        $this->add_target($form, 'ray', '(0, 0) -> (2, 2)', '0.25', '1', 'The ray starts at the origin and rises at 45 degrees.');
+        return $form;
+    }
+
+    /**
+     * Segment and ray question object.
+     *
+     * @return qtype_graphplot_question
+     */
+    public function make_graphplot_question_lines(): qtype_graphplot_question {
+        return $this->make_from_form($this->get_graphplot_question_form_data_lines());
+    }
+
+    /**
+     * Bars mode with a box plot.
+     *
+     * @return stdClass
+     */
+    public function get_graphplot_question_form_data_boxplot(): stdClass {
+        $form = $this->base_form_data('Draw the box plot', '<p>Draw the box plot of 2, 4, 5, 7, 9.</p>', 'bars', 'stats');
+        $form->ymin = '0';
+        $form->ymax = '10';
+        $form->barchart = 'boxplot';
+        $form->barvalues = '1, 3, 5, 7, 9';
+        $this->add_target($form, 'bar', 'Min = 2', '0.25', '1', 'The smallest value is 2.');
+        $this->add_target($form, 'bar', 'Q1 = 4', '0.25', '1');
+        $this->add_target($form, 'bar', 'Median = 5', '0.25', '1');
+        $this->add_target($form, 'bar', 'Q3 = 7', '0.25', '1');
+        $this->add_target($form, 'bar', 'Max = 9', '0.25', '1');
+        $this->add_target($form, 'stat', 'iqr = 3', '0.25', '1', 'The box should be 3 wide.');
+        return $form;
+    }
+
+    /**
+     * Box plot question object.
+     *
+     * @return qtype_graphplot_question
+     */
+    public function make_graphplot_question_boxplot(): qtype_graphplot_question {
+        return $this->make_from_form($this->get_graphplot_question_form_data_boxplot());
+    }
+
+    /**
+     * Bars mode with a pie chart.
+     *
+     * @return stdClass
+     */
+    public function get_graphplot_question_form_data_pie(): stdClass {
+        $text = '<p>Rent takes half, food 30 % and the rest is savings.</p>';
+        $form = $this->base_form_data('Split the budget', $text, 'bars', 'stats');
+        $form->barchart = 'pie';
+        $form->barlabels = 'Rent, Food, Savings';
+        $this->add_target($form, 'bar', 'Rent = 50', '1', '5', 'Rent is half of the budget.');
+        $this->add_target($form, 'bar', 'Food = 30', '1', '5');
+        $this->add_target($form, 'bar', 'Savings = 20', '1', '5');
+        return $form;
+    }
+
+    /**
+     * Pie chart question object.
+     *
+     * @return qtype_graphplot_question
+     */
+    public function make_graphplot_question_pie(): qtype_graphplot_question {
+        return $this->make_from_form($this->get_graphplot_question_form_data_pie());
     }
 
     /**

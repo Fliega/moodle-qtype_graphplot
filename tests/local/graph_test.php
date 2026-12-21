@@ -85,7 +85,7 @@ final class graph_test extends \basic_testcase {
         $this->assertSame([], $state['points']);
         $this->assertSame([[0.0, 0.0, 1.0, 1.0]], $state['vectors']);
         $this->assertSame(graph::LIMIT_ELEMENTS, $graph->max_elements());
-        $this->assertSame('points', (new graph('points', [], ['pointtools' => 'other'], []))->point_tools());
+        $this->assertSame(['point'], (new graph('points', [], ['pointtools' => 'other'], []))->point_tools());
     }
 
     /**

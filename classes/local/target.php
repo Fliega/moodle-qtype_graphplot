@@ -19,7 +19,7 @@ declare(strict_types=1);
 namespace qtype_graphplot\local;
 
 /**
- * One answer key element: a point, vector, equation, rule, bar, statistic or region.
+ * One answer key element: a point, vector, segment, ray, equation, rule, bar, statistic or region.
  *
  * @package    qtype_graphplot
  * @copyright  2026 Fliega {@link https://github.com/Fliega}
@@ -28,7 +28,7 @@ namespace qtype_graphplot\local;
  */
 final class target {
     /** @var string[] Known element types. */
-    public const TYPES = ['point', 'vector', 'equation', 'rule', 'bar', 'stat', 'region'];
+    public const TYPES = ['point', 'vector', 'segment', 'ray', 'equation', 'rule', 'bar', 'stat', 'region'];
 
     /**
      * Constructor.
@@ -92,7 +92,7 @@ final class target {
     public static function default_tolerances(string $type, graph $graph): array {
         $unit = $graph->unit();
         return match ($type) {
-            'point', 'vector' => [0.25 * $unit, $unit],
+            'point', 'vector', 'segment', 'ray' => [0.25 * $unit, $unit],
             'equation' => [0.25 * $graph->axis['ystep'], $graph->axis['ystep']],
             'rule' => [0.5 * $graph->axis['xstep'], 0.5 * $graph->axis['ystep']],
             'bar' => [0.25 * $graph->axis['ystep'], $graph->axis['ystep']],

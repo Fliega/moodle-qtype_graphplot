@@ -137,9 +137,25 @@ final class definition_parser_test extends \basic_testcase {
         $this->assertSame('points', $layers[2]['type']);
         $this->assertSame('dotted', $layers[2]['style']);
 
-        $elements = $parser->initial_elements("(1, 1) (2, 2)\n(0, 0) -> (1, 0)");
+        $elements = $parser->initial_elements("(1, 1) (2, 2)\n(0, 0) -> (1, 0)\nsegment (0, 1) -- (1, 1)\nRay (0, 0) -> (0, 1)");
         $this->assertEquals([[1.0, 1.0], [2.0, 2.0]], $elements['points']);
         $this->assertEquals([[0.0, 0.0, 1.0, 0.0]], $elements['vectors']);
+        $this->assertEquals([[0.0, 1.0, 1.0, 1.0]], $elements['segments']);
+        $this->assertEquals([[0.0, 0.0, 0.0, 1.0]], $elements['rays']);
+    }
+
+    /**
+     * Segments and rays, joined by dashes, arrows or nothing; quartile statistics.
+     */
+    public function test_segments_rays_and_quartiles(): void {
+        $parser = new definition_parser(['a' => 2.0]);
+        $this->assertEquals([1.0, -2.0, 3.0, 4.0], $parser->segment('(1, -2) -- (3, 2*a)'));
+        $this->assertEquals([1.0, -2.0, 3.0, 4.0], $parser->segment('(1, -1--1-2) — (3, 4)'));
+        $this->assertEquals([0.0, 0.0, 1.0, 1.0], $parser->segment('(0, 0) (1, 1)'));
+        $this->assertEquals([0.0, 0.0, 2.0, 1.0], $parser->ray('(0, 0) -> (a, 1)'));
+        $this->assertEquals([0.0, 0.0, 2.0, 1.0], $parser->ray('(0, 0) → (a, 1)'));
+        $this->assertSame('q1', $parser->stat('lowerquartile = 3')['stat']);
+        $this->assertSame('iqr', $parser->stat('IQR > 2')['stat']);
     }
 
     /**
@@ -158,6 +174,10 @@ final class definition_parser_test extends \basic_testcase {
             'bar without value' => ['stat', 'kurtosis = 1', 'errorstat'],
             'unknown rule' => ['rule', 'wiggly on [0, 1]', 'errorrule'],
             'undefined number' => ['number', 'sqrt(-1)', 'errorexprundefined'],
+            'segment with one end' => ['segment', '(1, 2)', 'errorsegment'],
+            'segment of length zero' => ['segment', '(1, 2) -- (1, 2)', 'errorsegment'],
+            'ray with three points' => ['ray', '(0, 0) -> (1, 1) -> (2, 2)', 'errorray'],
+            'starting segment broken' => ['initial_elements', 'segment (0, 0)', 'errorsegment'],
         ];
     }
 

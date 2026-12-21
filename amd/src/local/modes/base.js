@@ -26,7 +26,7 @@
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-import {cls, formatPair} from 'qtype_graphplot/graph_engine';
+import {cls, formatNumber, formatPair} from 'qtype_graphplot/graph_engine';
 
 /**
  * Base class of the interaction modes.
@@ -222,7 +222,15 @@ export default class Mode {
      * @returns {string}
      */
     tooltip(pos) {
-        return formatPair(pos.sx, pos.sy);
+        return this.pair(pos.sx, pos.sy);
+    }
+
+    /**
+     * Draw the model answer in the review, for modes where the answer key alone does not show it.
+     * Modes that need this override it.
+     */
+    paintModel() {
+        // Most modes show the answer key through the targets.
     }
 
     /**
@@ -242,7 +250,11 @@ export default class Mode {
      * @returns {string}
      */
     pair(x, y) {
-        return formatPair(x, y);
+        if (!this.engine.polar) {
+            return formatPair(x, y);
+        }
+        const {r, theta} = this.engine.toPolar(x, y);
+        return formatPair(x, y) + ', ' + this.str('polarposition', {x: formatNumber(r), y: formatNumber(theta)});
     }
 
     /**

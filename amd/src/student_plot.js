@@ -28,9 +28,11 @@
 
 import Notification from 'core/notification';
 import Pending from 'core/pending';
-import {GraphEngine, cls, formatPair} from 'qtype_graphplot/graph_engine';
+import {GraphEngine, cls} from 'qtype_graphplot/graph_engine';
 import BarsMode from 'qtype_graphplot/local/modes/bars';
+import BoxPlotMode from 'qtype_graphplot/local/modes/boxplot';
 import CurveMode from 'qtype_graphplot/local/modes/curve';
+import PieMode from 'qtype_graphplot/local/modes/pie';
 import PointsMode from 'qtype_graphplot/local/modes/points';
 import RegionMode from 'qtype_graphplot/local/modes/region';
 import SketchMode from 'qtype_graphplot/local/modes/sketch';
@@ -41,6 +43,9 @@ import AnswerTable from 'qtype_graphplot/local/table';
 
 /** @type {Object<string, Function>} Class of each interaction mode. */
 const MODES = {points: PointsMode, curve: CurveMode, sketch: SketchMode, bars: BarsMode, region: RegionMode};
+
+/** @type {Object<string, Function>} Class of each chart type of the bars mode. */
+const CHARTS = {bars: BarsMode, boxplot: BoxPlotMode, pie: PieMode};
 
 /** @type {Object<string, number[]>} Direction of each arrow key. */
 const ARROWS = {ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1]};
@@ -79,13 +84,15 @@ class Widget {
         this.merge = {tag: null, time: 0};
         this.statuses = this.readStatuses();
         this.targets = this.readTargets();
-        this.mode = new MODES[config.mode](this);
+        const Kind = config.mode === 'bars' ? CHARTS[config.bars.chart] ?? BarsMode : MODES[config.mode];
+        this.mode = new Kind(this);
         this.tool = this.mode.tools()[0] ?? null;
 
         this.engine = null;
         this.engine = new GraphEngine(this.region('canvas'), config.axis, {
             painter: (engine) => this.paint(engine),
-            barlabels: config.bars ? config.bars.labels : null,
+            barlabels: this.mode.barlabels ? this.mode.barlabels() : null,
+            chart: config.bars?.chart ?? null,
         });
         this.buildControls();
         if (config.readonly) {
@@ -164,7 +171,7 @@ class Widget {
         drawLayers(engine, layers, vars);
         this.targets.forEach((target) => drawTarget(engine, target, vars));
         if (review?.model) {
-            engine.line(engine.sample(this.mode.curve(review.model)), 'target');
+            this.mode.paintModel(review.model);
         }
         this.mode.paint(this.draft ?? this.state);
         (review?.items ?? []).filter((item) => item.marker).forEach((item) => drawMarker(engine, item.marker, item.number));
@@ -211,7 +218,7 @@ class Widget {
         this.table = new AnswerTable(this.region('table'), {
             str: this.str,
             readonly: this.config.readonly,
-            clamp: (axis, value) => this.engine.clamp(axis, Number(value.toFixed(6))),
+            clamp: (axis, value) => (axis ? this.engine.clamp(axis, Number(value.toFixed(6))) : Number(value.toFixed(6))),
             invalid: () => this.announce('announceinvalid', {}, true),
             removed: () => this.announce('announceremoved'),
         });
@@ -512,9 +519,9 @@ class Widget {
      */
     showCursor() {
         const {engine} = this;
-        this.cursor = this.cursor ?? ['x', 'y'].map((name) => engine.snap(name, engine.valueAt(name, 0.5)));
+        this.cursor = this.cursor ?? engine.snapPoint(engine.valueAt('x', 0.5), engine.valueAt('y', 0.5));
         const [x, y] = this.cursor;
-        engine.tooltip({px: engine.toX(x), py: engine.toY(y)}, formatPair(x, y), true);
+        engine.tooltip({px: engine.toX(x), py: engine.toY(y)}, this.mode.pair(x, y), true);
     }
 
     /**
@@ -527,13 +534,13 @@ class Widget {
     moveCursor(dx, dy, fine) {
         this.showCursor();
         const [x, y] = this.cursor;
-        this.cursor = [this.engine.step('x', x, dx, fine), this.engine.step('y', y, dy, fine)];
+        this.cursor = this.engine.stepPoint(x, y, dx, dy, fine);
         this.showCursor();
         if (this.mode.pending) {
             this.mode.preview = this.cursor;
             this.engine.refresh();
         }
-        this.announceText(formatPair(...this.cursor));
+        this.announceText(this.mode.pair(...this.cursor));
     }
 
     /**

@@ -136,8 +136,11 @@ class qtype_graphplot_renderer extends qtype_with_combined_feedback_renderer {
             $config['params'] = array_map(fn($p) => array_diff_key($p, ['answer' => 1]), $graph->params());
         }
         if ($graph->mode === 'bars') {
-            $config['bars'] = ['labels' => array_map('format_string', $graph->bar_labels()),
-                'xvalues' => $graph->bar_xvalues()];
+            $chart = $graph->chart();
+            $labels = $chart === 'boxplot'
+                ? array_map(fn($l) => get_string('box_' . strtolower($l), 'qtype_graphplot'), graph::BOX_LABELS)
+                : array_map('format_string', $graph->bar_labels());
+            $config['bars'] = ['labels' => $labels, 'xvalues' => $graph->bar_xvalues(), 'chart' => $chart];
         }
         if (!empty($options->readonly) && ($options->correctness || $options->rightanswer || $options->feedback)) {
             $config['review'] = $this->review_overlay($question, $graph, $state, $options);
@@ -184,6 +187,10 @@ class qtype_graphplot_renderer extends qtype_with_combined_feedback_renderer {
             if ($graph->mode === 'curve') {
                 $model = $question->get_model_state();
                 $review['model'] = $model['params'] ?? null;
+            } else if ($graph->mode === 'bars' && $graph->chart() === 'pie') {
+                // A pie slice cannot be drawn on its own, so the whole model chart is shown.
+                $model = $question->get_model_state();
+                $review['model'] = $model['bars'] ?? null;
             }
         }
         return $review;
@@ -204,11 +211,18 @@ class qtype_graphplot_renderer extends qtype_with_combined_feedback_renderer {
                 switch ($t->type) {
                     case 'point':
                         $p = $parser->point($t->definition);
-                        $targets[] = ['type' => 'point', 'x' => $p['x'], 'y' => $p['y'], 'tolerance' => $t->tolerance];
+                        $ratio = $graph->separate_axes() ? $graph->axis['ystep'] / $graph->axis['xstep'] : null;
+                        $targets[] = ['type' => 'point', 'x' => $p['x'], 'y' => $p['y'], 'tolerance' => $t->tolerance,
+                            'tolerancey' => $ratio === null ? null : $t->tolerance * $ratio];
                         break;
                     case 'vector':
                         $v = $parser->vector($t->definition);
                         $targets[] = ['type' => 'vector', 'coords' => [$v['x1'], $v['y1'], $v['x2'], $v['y2']]];
+                        break;
+                    case 'segment':
+                    case 'ray':
+                        $method = $t->type;
+                        $targets[] = ['type' => $t->type, 'coords' => $parser->$method($t->definition)];
                         break;
                     case 'equation':
                         $eq = $parser->equation($t->definition);

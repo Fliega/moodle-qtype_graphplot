@@ -4,6 +4,18 @@ All notable changes to Graph plot are listed here.
 
 ## Unreleased
 
+Segments, rays, polar grids, box plots and pie charts.
+
+- Points mode offers any combination of point, vector, segment and ray tools. Segments are graded by both ends in
+  either order, rays by origin and direction. Answer keys accept `segment (1, 2) -- (4, 3)` and
+  `ray (0, 0) -> (2, 1)`, and so do the starting elements.
+- Polar grid for points mode on linear axes, with snapping to radius and 15 degree steps; arrow keys turn around the
+  origin and change the radius.
+- Coordinate grading can measure distance per axis in grid steps, so x and y tolerances follow their own units.
+- Bars mode draws box plots (five handles kept in order) and pie charts (slices that always add up to 100 %).
+  Statistics grading adds lower and upper quartiles and the interquartile range, and box plots are graded on their
+  five values.
+
 Tests.
 
 - PHPUnit tests for the expression and definition parsers, every grader, the graph normalisation, random variables,

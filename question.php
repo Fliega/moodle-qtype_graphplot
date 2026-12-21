@@ -295,12 +295,14 @@ class qtype_graphplot_question extends question_graded_automatically {
                 if (!empty($state['points'])) {
                     $parts[] = get_string('summarypoints', 'qtype_graphplot', implode(' ', array_map($pair, $state['points'])));
                 }
-                foreach ($state['vectors'] ?? [] as $v) {
-                    $parts[] = get_string(
-                        'summaryvector',
-                        'qtype_graphplot',
-                        $pair([$v[0], $v[1]]) . ' -> ' . $pair([$v[2], $v[3]])
-                    );
+                foreach (['vectors' => ' -> ', 'segments' => ' -- ', 'rays' => ' -> '] as $key => $joiner) {
+                    foreach ($state[$key] ?? [] as $v) {
+                        $parts[] = get_string(
+                            'summary' . rtrim($key, 's'),
+                            'qtype_graphplot',
+                            $pair([$v[0], $v[1]]) . $joiner . $pair([$v[2], $v[3]])
+                        );
+                    }
                 }
                 break;
             case 'curve':
@@ -320,8 +322,9 @@ class qtype_graphplot_question extends question_graded_automatically {
                 break;
             case 'bars':
                 $list = [];
+                $unit = $this->get_graph()->chart() === 'pie' ? ' %' : '';
                 foreach ($this->get_graph()->bar_labels() as $i => $label) {
-                    $list[] = $label . ' = ' . $f($state['bars'][$i] ?? 0);
+                    $list[] = $label . ' = ' . $f($state['bars'][$i] ?? 0) . $unit;
                 }
                 $parts[] = get_string('summarybars', 'qtype_graphplot', implode(', ', $list));
                 break;
@@ -359,7 +362,7 @@ class qtype_graphplot_question extends question_graded_automatically {
         try {
             switch ($this->plotmode) {
                 case 'points':
-                    $state = ['points' => [], 'vectors' => []];
+                    $state = ['points' => [], 'vectors' => [], 'segments' => [], 'rays' => []];
                     foreach ($this->targets as $t) {
                         if ($t->type === 'point') {
                             $p = $parser->point($t->definition);
@@ -367,6 +370,10 @@ class qtype_graphplot_question extends question_graded_automatically {
                         } else if ($t->type === 'vector') {
                             $v = $parser->vector($t->definition);
                             $state['vectors'][] = [$v['x1'], $v['y1'], $v['x2'], $v['y2']];
+                        } else if ($t->type === 'segment') {
+                            $state['segments'][] = $parser->segment($t->definition);
+                        } else if ($t->type === 'ray') {
+                            $state['rays'][] = $parser->ray($t->definition);
                         }
                     }
                     break;

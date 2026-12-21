@@ -20,7 +20,7 @@ Feature: Create a graph plot question
     And I add a "Graph plot" question filling the form with:
       | Question name    | graphplot-001                   |
       | Question text    | Plot the point (1, 2).          |
-      | Interaction mode | Points and vectors              |
+      | Interaction mode | Points, vectors and lines       |
       | Grading method   | Coordinate and vector tolerance |
       | targetdef[0]     | (1, 2)                          |
     Then I should see "graphplot-001"

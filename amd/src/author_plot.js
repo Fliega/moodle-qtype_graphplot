@@ -32,13 +32,24 @@ import {getString, getStrings} from 'core/str';
 import {ExpressionError, functionOfX, parseNumber} from 'qtype_graphplot/expression';
 import {GraphEngine, cls, formatNumber, formatPair} from 'qtype_graphplot/graph_engine';
 import Definitions from 'qtype_graphplot/local/definitions';
+import {drawBoxPlot} from 'qtype_graphplot/local/modes/boxplot';
+import {drawPie} from 'qtype_graphplot/local/modes/pie';
 import {drawLayers, drawTarget} from 'qtype_graphplot/local/overlay';
 
 /** @type {number} Wait this many milliseconds after typing before drawing again. */
 const DELAY = 200;
 
-/** @type {number} Pointer movement in pixels that turns a click into a vector. */
+/** @type {number} Pointer movement in pixels that turns a click into a vector, segment or ray. */
 const DRAG = 10;
+
+/** @type {string[]} The fixed values of a box plot, as graph::BOX_LABELS. */
+const BOX_LABELS = ['Min', 'Q1', 'Median', 'Q3', 'Max'];
+
+/** @type {string[]} Element tools of points questions, in the order of graph::POINT_KINDS. */
+const TOOLS = ['point', 'vector', 'segment', 'ray'];
+
+/** @type {Object<string, string>} How each two-ended element is written in the answer key. */
+const JOINERS = {vector: ' -> ', segment: ' -- ', ray: ' -> '};
 
 /**
  * Escape text for places that expect formatted strings.
@@ -86,6 +97,7 @@ class Preview {
         this.engine = new GraphEngine(this.canvas, this.model.axis, {
             painter: (engine) => this.paint(engine),
             barlabels: this.model.barlabels,
+            chart: this.model.chart,
         });
         this.engine.svg.setAttribute('role', 'img');
         this.engine.svg.setAttribute('aria-label', strings.previewlabel);
@@ -106,6 +118,25 @@ class Preview {
             return [...field].find((node) => node.type === 'checkbox')?.checked ? '1' : '';
         }
         return field?.value?.trim() ?? '';
+    }
+
+    /**
+     * The ticked element tools of a points question; a point when none is ticked.
+     *
+     * @returns {string[]}
+     */
+    tools() {
+        const ticked = TOOLS.filter((tool) => this.value(`pointtool_${tool}`) === '1');
+        return ticked.length ? ticked : ['point'];
+    }
+
+    /**
+     * The two-ended element that dragging on the preview adds, or null.
+     *
+     * @returns {string|null}
+     */
+    lineTool() {
+        return this.tools().find((tool) => tool !== 'point') ?? null;
     }
 
     /**
@@ -166,6 +197,7 @@ class Preview {
             xscale: this.value('xscale') || 'linear', yscale: this.value('yscale') || 'linear',
             xlabel: escape(this.value('xlabel')), ylabel: escape(this.value('ylabel')),
             snap: this.value('snapmode') || 'grid',
+            grid: this.value('plotmode') === 'points' && this.value('gridtype') === 'polar' ? 'polar' : 'cartesian',
         };
         ['x', 'y'].forEach((name) => {
             const [min, max, step, scale] = ['min', 'max', 'step', 'scale'].map((key) => name + key);
@@ -179,6 +211,9 @@ class Preview {
                 axis[scale] = 'linear';
             }
         });
+        if (axis.xscale !== 'linear' || axis.yscale !== 'linear') {
+            axis.grid = 'cartesian';
+        }
         return axis;
     }
 
@@ -208,23 +243,47 @@ class Preview {
         const mode = this.value('plotmode');
         const values = this.readVariables();
         const definitions = new Definitions(values);
-        const model = {mode, values, errors, axis: this.readAxis(), barlabels: null, points: [], vectors: [], bars: [], curves: []};
+        const model = {mode, values, errors, axis: this.readAxis(), barlabels: null, chart: null, points: [], vectors: [],
+            segments: [], rays: [], bars: [], curves: []};
         model.layers = this.attempt(errors, this.strings.layers, () => definitions.layers(this.value('layers')), [])
             .map((layer) => ({...layer, label: escape(layer.label)}));
         if (mode === 'points') {
             Object.assign(model, this.attempt(errors, this.strings.initialpoints,
                 () => definitions.initialElements(this.value('initialpoints')), {}));
         } else if (mode === 'bars') {
-            const labels = this.value('barlabels').split(',').map((label) => label.trim()).filter((label) => label !== '');
-            const heights = this.attempt(errors, this.strings.barvalues, () => definitions.numberList(this.value('barvalues')), []);
-            model.labels = labels;
-            model.barlabels = labels.map(escape);
-            model.bars = labels.map((label, i) => heights[i] ?? Math.max(0, model.axis.ymin));
+            this.readChart(model, definitions);
         } else if (mode === 'curve') {
             model.curves = this.readCurves(errors, definitions);
         }
         model.targets = this.readTargets(errors, definitions, model);
         return model;
+    }
+
+    /**
+     * Read the chart of a bars question, as graph::bar_initial() does.
+     *
+     * @param {Object} model the settings read so far
+     * @param {Definitions} definitions the parser
+     */
+    readChart(model, definitions) {
+        const chart = this.value('barchart') || 'bars';
+        const {axis, errors} = model;
+        const labels = chart === 'boxplot' ? BOX_LABELS
+            : this.value('barlabels').split(',').map((label) => label.trim()).filter((label) => label !== '');
+        const values = this.attempt(errors, this.strings.barvalues, () => definitions.numberList(this.value('barvalues')), []);
+        model.chart = chart;
+        model.labels = labels;
+        model.barlabels = {bars: labels.map(escape), boxplot: [], pie: null}[chart];
+        if (chart === 'boxplot') {
+            model.bars = values.length === 5 ? [...values].sort((a, b) => a - b)
+                : labels.map((label, i) => axis.ymin + (axis.ymax - axis.ymin) * (i + 1) / 6);
+        } else if (chart === 'pie') {
+            const shares = labels.map((label, i) => Math.max(0, values[i] ?? 0));
+            const total = shares.reduce((sum, share) => sum + share, 0);
+            model.bars = shares.map((share) => (total > 0 ? share * 100 / total : 100 / labels.length));
+        } else {
+            model.bars = labels.map((label, i) => values[i] ?? Math.max(0, axis.ymin));
+        }
     }
 
     /**
@@ -298,6 +357,10 @@ class Preview {
             }
             case 'vector':
                 return {coords: definitions.vector(text)};
+            case 'segment':
+                return {coords: definitions.segment(text)};
+            case 'ray':
+                return {coords: definitions.ray(text)};
             case 'equation':
                 return definitions.equation(text);
             case 'bar':
@@ -315,28 +378,45 @@ class Preview {
      * @param {GraphEngine} engine the graph
      */
     paint(engine) {
-        const {layers, values, curves, bars, points, vectors, targets} = this.model;
+        const {layers, values, curves, bars, points, vectors, segments, rays, targets, chart} = this.model;
         drawLayers(engine, layers, values);
-        bars.forEach((value, i) => {
-            const slot = engine.barSlot(i, bars.length);
-            const [y, base] = [engine.toY(engine.clamp('y', value)), engine.toY(engine.baseline())];
-            engine.element('rect', {x: slot.x, width: slot.width, y: Math.min(y, base), height: Math.max(1, Math.abs(base - y)),
-                'class': cls('bar')}, engine.plotarea);
-        });
+        if (chart === 'boxplot') {
+            drawBoxPlot(engine, bars);
+        } else if (chart === 'pie') {
+            drawPie(engine, bars, this.model.labels.map(escape), (i) => `slice slice-${i % 4}`);
+        } else {
+            bars.forEach((value, i) => {
+                const slot = engine.barSlot(i, bars.length);
+                const [y, base] = [engine.toY(engine.clamp('y', value)), engine.toY(engine.baseline())];
+                engine.element('rect', {x: slot.x, width: slot.width, y: Math.min(y, base),
+                    height: Math.max(1, Math.abs(base - y)), 'class': cls('bar')}, engine.plotarea);
+            });
+        }
         curves.forEach(({fn, names}) => engine.line(engine.sample(fn), names));
         vectors.forEach((vector) => engine.arrow(vector, 'vector', 'arrowhead'));
+        segments.forEach((v) => engine.segment([v.slice(0, 2), v.slice(2)], 'vector'));
+        rays.forEach((v) => engine.ray(v, 'vector'));
+        [...segments, ...rays].forEach((v) => [v.slice(0, 2), v.slice(2)].forEach(([x, y]) => engine.dot(x, y, 4, 'point')));
         points.forEach(([x, y]) => engine.dot(x, y, 6, 'point'));
         targets.forEach((target) => {
             drawTarget(engine, target, values);
             const coords = target.coords ?? [];
-            const ends = {point: [[target.x, target.y]], vector: [coords.slice(0, 2), coords.slice(2)]}[target.type];
+            let ends = coords.length ? [coords.slice(0, 2), coords.slice(2)] : null;
+            if (target.type === 'point') {
+                ends = [[target.x, target.y]];
+            }
             (ends ?? []).forEach(([x, y], end) => {
                 const [px, py] = [engine.toX(x), engine.toY(y)];
                 engine.handle(`${target.row}:${end}`, 'circle', {cx: px, cy: py, r: 6, 'class': cls('key-handle')}, px, py);
             });
         });
         if (this.drag?.end) {
-            engine.arrow([...this.drag.start, ...this.drag.end], 'pending', 'pending-point');
+            const line = [...this.drag.start, ...this.drag.end];
+            if (this.lineTool() === 'vector') {
+                engine.arrow(line, 'pending', 'pending-point');
+            } else {
+                engine.segment([this.drag.start, this.drag.end], 'pending');
+            }
         }
     }
 
@@ -345,12 +425,11 @@ class Preview {
      */
     update() {
         this.model = this.read();
-        this.engine.setAxis(this.model.axis, this.model.barlabels);
-        const {mode, errors} = this.model;
-        const tools = this.value('pointtools');
+        this.engine.setAxis(this.model.axis, this.model.barlabels, this.model.chart);
+        const {mode, errors, chart} = this.model;
         this.note.textContent = {
-            points: tools === 'points' ? this.strings.previewhintpoints : this.strings.previewhintvectors,
-            bars: this.strings.previewhintbars,
+            points: this.lineTool() ? this.strings.previewhintvectors : this.strings.previewhintpoints,
+            bars: chart === 'bars' ? this.strings.previewhintbars : this.strings.previewhintcharts,
         }[mode] ?? '';
         this.showErrors(errors);
     }
@@ -443,8 +522,8 @@ class Preview {
      * @param {PointerEvent} event the event
      */
     down(event) {
-        const {mode} = this.model;
-        if (event.button !== 0 || (mode !== 'points' && (mode !== 'bars' || !this.model.bars.length))) {
+        const {mode, chart} = this.model;
+        if (event.button !== 0 || (mode !== 'points' && (chart !== 'bars' || !this.model.bars.length))) {
             return;
         }
         event.preventDefault();
@@ -477,14 +556,14 @@ class Preview {
      * @param {PointerEvent} event the event
      */
     move(event) {
-        const {mode} = this.model;
-        if (mode !== 'points' && mode !== 'bars') {
+        const {mode, chart} = this.model;
+        if (mode !== 'points' && chart !== 'bars') {
             return;
         }
         const pos = this.engine.position(event);
         this.engine.tooltip(pos, mode === 'bars' ? formatNumber(pos.sy) : formatPair(pos.sx, pos.sy));
         const {drag} = this;
-        if (drag?.from && this.value('pointtools') !== 'points') {
+        if (drag?.from && this.lineTool()) {
             const far = Math.hypot(pos.px - drag.from.px, pos.py - drag.from.py) > DRAG;
             drag.end = far ? [pos.sx, pos.sy] : drag.end;
             this.engine.refresh();
@@ -523,18 +602,18 @@ class Preview {
             return;
         }
         const pos = this.engine.position(event);
-        const arrow = (c) => `${formatPair(c[0], c[1])} -> ${formatPair(c[2], c[3])}`;
+        const line = (type, c) => `${formatPair(c[0], c[1])}${JOINERS[type]}${formatPair(c[2], c[3])}`;
         if (drag.bar !== undefined) {
             this.writeBar(drag.bar, pos.sy);
         } else if (drag.row !== undefined) {
             const target = this.moved(this.model.targets.find((candidate) => candidate.row === drag.row), pos, drag);
             this.write(`targetdef[${drag.row}]`,
-                target.type === 'point' ? formatPair(target.x, target.y) : drag.free + arrow(target.coords));
+                target.type === 'point' ? formatPair(target.x, target.y) : drag.free + line(target.type, target.coords));
         } else if (drag.end) {
             if (drag.start.join() !== drag.end.join()) {
-                this.add('vector', arrow([...drag.start, ...drag.end]));
+                this.add(this.lineTool(), line(this.lineTool(), [...drag.start, ...drag.end]));
             }
-        } else if (this.value('pointtools') !== 'vectors') {
+        } else if (this.tools().includes('point')) {
             this.add('point', formatPair(...drag.start));
         }
         this.engine.refresh();
@@ -588,7 +667,7 @@ export const init = async(methods, types) => {
     }
     const pending = new Pending('qtype_graphplot/author_plot:init');
     const keys = ['barvalues', 'curvetemplate', 'initialpoints', 'layers', 'previewexpression', 'previewfull', 'previewhintbars',
-        'previewhintpoints', 'previewhintvectors', 'previewlabel', 'targetdef'];
+        'previewhintcharts', 'previewhintpoints', 'previewhintvectors', 'previewlabel', 'targetdef'];
     try {
         const texts = await getStrings(keys.map((key) => ({key, component: 'qtype_graphplot'})));
         new Preview(region, methods, types, Object.fromEntries(keys.map((key, i) => [key, texts[i]])));

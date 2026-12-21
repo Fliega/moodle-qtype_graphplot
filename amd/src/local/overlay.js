@@ -27,6 +27,7 @@
 import {functionOfX} from 'qtype_graphplot/expression';
 import {cls, plainText} from 'qtype_graphplot/graph_engine';
 import {clipPolygon, lineInView, viewport} from 'qtype_graphplot/local/geometry';
+import {boxGeometry} from 'qtype_graphplot/local/modes/boxplot';
 
 /** @type {number} Columns and rows used to draw regions with curved boundaries. */
 const GRID = 120;
@@ -144,19 +145,35 @@ const drawRegion = (engine, inequalities) => {
 export const drawTarget = (engine, target, values) => {
     switch (target.type) {
         case 'point': {
-            const angles = Array.from({length: 48}, (unused, i) => 2 * Math.PI * i / 48);
-            if (target.tolerance > 0) {
-                engine.polygon(
-                    angles.map((t) => [target.x + target.tolerance * Math.cos(t), target.y + target.tolerance * Math.sin(t)]),
-                    'target target-region'
-                );
+            const {x, y, tolerance} = target;
+            const toly = target.tolerancey ?? null;
+            if (tolerance > 0 && toly !== null) {
+                // Separate x and y tolerances give a box.
+                engine.polygon([[x - tolerance, y - toly], [x + tolerance, y - toly], [x + tolerance, y + toly],
+                    [x - tolerance, y + toly]], 'target target-region');
+            } else if (tolerance > 0) {
+                const angles = Array.from({length: 48}, (unused, i) => 2 * Math.PI * i / 48);
+                const circle = angles.map((t) => [x + tolerance * Math.cos(t), y + tolerance * Math.sin(t)]);
+                engine.polygon(circle, 'target target-region');
             }
-            engine.dot(target.x, target.y, 6, 'target target-point');
+            engine.dot(x, y, 6, 'target target-point');
             break;
         }
         case 'vector':
             engine.arrow(target.coords, 'target', 'target target-point');
             break;
+        case 'segment':
+        case 'ray': {
+            const [x1, y1, x2, y2] = target.coords;
+            if (target.type === 'ray') {
+                engine.ray(target.coords, 'target');
+            } else {
+                engine.segment([[x1, y1], [x2, y2]], 'target');
+            }
+            engine.dot(x1, y1, 5, 'target target-point');
+            engine.dot(x2, y2, 5, 'target target-point');
+            break;
+        }
         case 'equation': {
             const points = engine.sample(functionOfX(target.expr, values), target.from, target.to);
             if (target.band > 0) {
@@ -172,6 +189,16 @@ export const drawTarget = (engine, target, values) => {
             break;
         }
         case 'bar': {
+            if (engine.chart === 'pie') {
+                // Pie modes draw the whole model answer instead.
+                break;
+            }
+            if (engine.chart === 'boxplot') {
+                const {left, right} = boxGeometry(engine);
+                const y = engine.toY(engine.clamp('y', target.value));
+                engine.element('line', {x1: left - 10, x2: right + 10, y1: y, y2: y, 'class': cls('target')}, engine.plotarea);
+                break;
+            }
             const slot = engine.barSlot(target.index, engine.barlabels.length);
             const [y, base] = [engine.toY(target.value), engine.toY(engine.baseline())];
             engine.element('rect', {

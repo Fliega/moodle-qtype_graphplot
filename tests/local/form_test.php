@@ -49,7 +49,7 @@ final class form_test extends \advanced_testcase {
      */
     public function test_round_trip_and_valid(): void {
         $this->resetAfterTest();
-        foreach (['points', 'curve', 'rules', 'sketch', 'bars', 'region'] as $which) {
+        foreach (['points', 'curve', 'rules', 'sketch', 'bars', 'region', 'lines', 'boxplot', 'pie'] as $which) {
             $form = $this->form($which);
             $this->assertSame([], validator::validate($form), $which);
 
@@ -97,6 +97,24 @@ final class form_test extends \advanced_testcase {
     }
 
     /**
+     * The element checkboxes of the form decide the tools; without them the stored setting does.
+     */
+    public function test_point_tools(): void {
+        $this->resetAfterTest();
+        $form = $this->form('points');
+        $this->assertSame('point,vector', form_mapper::pack($form)['initialstate']['pointtools'], 'Setting of 0.3 read');
+        $form->pointtool_point = 0;
+        $form->pointtool_vector = '0';
+        $form->pointtool_segment = 1;
+        $form->pointtool_ray = '1';
+        $packed = form_mapper::pack($form);
+        $this->assertSame('segment,ray', $packed['initialstate']['pointtools']);
+        $data = form_mapper::unpack((object)['initialstate' => json_encode($packed['initialstate'])]);
+        $this->assertSame([0, 0, 1, 1], [$data['pointtool_point'], $data['pointtool_vector'], $data['pointtool_segment'],
+            $data['pointtool_ray']]);
+    }
+
+    /**
      * Problems in the form data and the field they are reported on.
      *
      * @return array[]
@@ -116,6 +134,18 @@ final class form_test extends \advanced_testcase {
             'no bars' => ['bars', ['barlabels' => ''], 'barlabels'],
             'duplicate parameter' => ['curve', ['paramname' => ['h', 'h']], 'paramname[1]'],
             'unknown rule parameter' => ['rules', ['targetdef' => ['shift right', 'minimum at 2', 'param q < 0']], 'targetdef[2]'],
+            'no element ticked' => ['points', ['pointtool_point' => 0, 'pointtool_vector' => 0, 'pointtool_segment' => 0,
+                'pointtool_ray' => 0], 'pointtoolgroup'],
+            'polar grid on a log axis' => ['lines', ['xscale' => 'log', 'xmin' => '1'], 'gridtype'],
+            'unknown distance measure' => ['lines', ['pointdistance' => 'manhattan'], 'pointdistance'],
+            'broken segment' => ['lines', ['targetdef' => ['(1, 1) -- (1, 1)', '(0, 0) -> (2, 2)']], 'targetdef[0]'],
+            'box plot out of order' => ['boxplot', ['barvalues' => '1, 5, 3, 7, 9'], 'barvalues'],
+            'box plot with four values' => ['boxplot', ['barvalues' => '1, 3, 5, 7'], 'barvalues'],
+            'statistic a box plot lacks' => ['boxplot', ['targetdef' => ['Min = 2', 'Q1 = 4', 'Median = 5', 'Q3 = 7',
+                'Max = 9', 'mean = 5']], 'targetdef[5]'],
+            'negative pie slice' => ['pie', ['barvalues' => '50, -10, 60'], 'barvalues'],
+            'statistic on a pie' => ['pie', ['targettype' => ['bar', 'bar', 'stat'], 'targetdef' => ['Rent = 50', 'Food = 30',
+                'total = 100']], 'targetdef[2]'],
         ];
     }
 

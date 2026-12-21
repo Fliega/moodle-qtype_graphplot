@@ -71,7 +71,7 @@ final class questiontype_test extends \advanced_testcase {
      * @return array[]
      */
     public static function modes_provider(): array {
-        return [['points'], ['curve'], ['rules'], ['sketch'], ['bars'], ['region']];
+        return [['points'], ['curve'], ['rules'], ['sketch'], ['bars'], ['region'], ['lines'], ['boxplot'], ['pie']];
     }
 
     /**

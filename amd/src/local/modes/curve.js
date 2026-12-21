@@ -72,6 +72,15 @@ export default class CurveMode extends Mode {
         return this.hparam || this.vparam ? 'hintcurve' : 'hintcurveslider';
     }
 
+    /**
+     * Draw the model answer in the review.
+     *
+     * @param {Object<string, number>} params parameter values of the model answer
+     */
+    paintModel(params) {
+        this.engine.line(this.engine.sample(this.curve(params)), 'target');
+    }
+
     /** @inheritdoc */
     usesCursor() {
         return false;

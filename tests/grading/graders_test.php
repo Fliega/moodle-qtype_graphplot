@@ -132,6 +132,37 @@ final class graders_test extends \advanced_testcase {
     }
 
     /**
+     * Segments in either direction, rays by start and direction, distances along x and y.
+     */
+    public function test_segments_and_rays(): void {
+        $graph = new graph('points', self::AXIS, ['pointtools' => 'segment,ray'], ['extrapenalty' => '0']);
+        $targets = [
+            self::target(0, 'segment', '(-2, 1) -- (2, 1)', 0.25, 1),
+            self::target(1, 'ray', '(0, 0) -> (2, 2)', 0.25, 1),
+        ];
+        $grader = new coordinate_grader();
+        $result = $grader->grade($graph, ['segments' => [[2, 1, -2, 1]], 'rays' => [[0, 0, 4, 4]]], $targets);
+        $this->assertSame(1.0, $result->get_fraction(), 'Ends swapped and a farther through point are still right');
+        $this->assertSame('segment', $result->get_items()[0]['overlay']['kind']);
+        $this->assertEquals([0, 1], $result->get_items()[0]['overlay']['marker']);
+
+        // One end half way to the limit; a ray 10 degrees off; a ray from the wrong start.
+        $angle = deg2rad(55);
+        $state = ['segments' => [[-2, 1, 2.625, 1]], 'rays' => [[0, 0, cos($angle), sin($angle)]]];
+        $result = $grader->grade($graph, $state, $targets);
+        $this->assertEqualsWithDelta([0.5, 0.5], array_column($result->get_items(), 'score'), 1e-6);
+        $result = $grader->grade($graph, ['rays' => [[1, 1, 2, 2]]], $targets);
+        $this->assertEqualsWithDelta([0.0, 0.0], array_column($result->get_items(), 'score'), 1e-6);
+
+        // Along x and y, a tolerance counts grid steps: 0.5 x units or 5 y units here.
+        $axes = new graph('points', self::AXIS + ['xstep' => '1', 'ystep' => '10'], [], ['pointdistance' => 'axes']);
+        $point = [self::target(0, 'point', '(1, 1)', 0.5, 1)];
+        $this->assertSame(1.0, $grader->grade($axes, ['points' => [[1.4, 5.5]]], $point)->get_fraction());
+        $this->assertSame(0.0, $grader->grade($axes, ['points' => [[2, 1]]], $point)->get_fraction());
+        $this->assertSame(0.0, $grader->grade($graph, ['points' => [[1.4, 5.5]]], $point)->get_fraction(), 'Euclidean');
+    }
+
+    /**
      * Sampled curves: RMSE credit, coverage and domains.
      */
     public function test_curve(): void {
@@ -182,6 +213,27 @@ final class graders_test extends \advanced_testcase {
         $result = (new stats_grader())->grade($graph, ['bars' => [1, 2, 3, 2]], $targets);
         $this->assertSame([1.0, 1.0, 1.0, 0.0], array_column($result->get_items(), 'score'));
         $this->assertSame(0.75, $result->get_fraction());
+
+        // Quartiles of a frequency distribution, with the midpoint rule of the median.
+        $stats = stats_grader::statistics([1, 2, 3, 4, 5, 6, 7, 8], [1, 1, 1, 1, 1, 1, 1, 1]);
+        $this->assertEquals([2.5, 4.5, 6.5, 4.0], [$stats['q1'], $stats['median'], $stats['q3'], $stats['iqr']]);
+        $this->assertEquals(2.0, stats_grader::statistics([1, 2, 3], [1, 5, 1])['q1']);
+        $this->assertSame([], stats_grader::box_statistics([1, 2]));
+
+        $box = new graph('bars', ['ymin' => '0', 'ymax' => '10'], ['chart' => 'boxplot'], []);
+        $targets = [
+            self::target(0, 'bar', 'Q1 = 4', 0.25, 1),
+            self::target(1, 'stat', 'iqr = 3', 0.25, 1),
+            self::target(2, 'stat', 'range >= 8', 0, 0),
+            self::target(3, 'stat', 'mean = 5', 0, 0),
+        ];
+        $result = (new stats_grader())->grade($box, ['bars' => [1, 4, 5, 7, 9]], $targets);
+        $this->assertSame([1.0, 1.0, 1.0, 0.0], array_column($result->get_items(), 'score'), 'A box plot has no mean');
+
+        $pie = new graph('bars', self::AXIS, ['chart' => 'pie', 'labels' => 'Rent, Food'], []);
+        $targets = [self::target(0, 'bar', 'Rent = 60', 1, 5), self::target(1, 'stat', 'total = 100', 0, 0)];
+        $result = (new stats_grader())->grade($pie, ['bars' => [62.5, 37.5]], $targets);
+        $this->assertEqualsWithDelta([0.625, 0.0], array_column($result->get_items(), 'score'), 1e-9);
     }
 
     /**

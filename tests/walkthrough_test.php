@@ -114,7 +114,7 @@ final class walkthrough_test extends \qbehaviour_walkthrough_test_base {
         );
         $config = $this->widget_config();
         $this->assertCount(3, $config['review']['targets'], 'Statistics have no target drawing');
-        $this->assertSame(['labels' => ['A', 'B', 'C'], 'xvalues' => [1, 2, 3]], $config['bars']);
+        $this->assertSame(['labels' => ['A', 'B', 'C'], 'xvalues' => [1, 2, 3], 'chart' => 'bars'], $config['bars']);
     }
 
     /**

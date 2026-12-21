@@ -34,6 +34,15 @@ export default class BarsMode extends Mode {
         return 'hintbars';
     }
 
+    /**
+     * Labels written under the chart, in place of the x-axis ticks.
+     *
+     * @returns {string[]}
+     */
+    barlabels() {
+        return this.config.bars.labels;
+    }
+
     /** @inheritdoc */
     usesCursor() {
         return false;

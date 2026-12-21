@@ -52,7 +52,7 @@ final class question_test extends \advanced_testcase {
      * @return array[]
      */
     public static function modes_provider(): array {
-        return [['points'], ['curve'], ['rules'], ['sketch'], ['bars'], ['region']];
+        return [['points'], ['curve'], ['rules'], ['sketch'], ['bars'], ['region'], ['lines'], ['boxplot'], ['pie']];
     }
 
     /**
@@ -150,6 +150,10 @@ final class question_test extends \advanced_testcase {
         $q = $this->start('points');
         $this->assertSame('Points: (1, 2); Vector (0, 0) -> (2, 3)', $q->summarise_state(['points' => [[1, 2]],
             'vectors' => [[0, 0, 2, 3]]]));
+        $this->assertSame('Segment (0, 0) -- (1, 1); Ray (0, 0) -> (2, 0)', $q->summarise_state(['points' => [],
+            'segments' => [[0, 0, 1, 1]], 'rays' => [[0, 0, 2, 0]]]));
+        $pie = $this->start('pie');
+        $this->assertSame('Bars: Rent = 60 %, Food = 40 %, Savings = 0 %', $pie->summarise_state(['bars' => [60, 40, 0]]));
     }
 
     /**
