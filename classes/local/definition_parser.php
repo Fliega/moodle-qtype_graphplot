@@ -37,7 +37,15 @@ use qtype_graphplot\math\expression_parser;
  */
 final class definition_parser {
     /** @var string[] Statistics that stats targets can refer to. */
-    public const STATS = ['mean', 'median', 'mode', 'variance', 'stddev', 'skewness', 'total', 'min', 'max', 'range'];
+    public const STATS = ['mean', 'median', 'mode', 'variance', 'stddev', 'skewness', 'total', 'min', 'max', 'range',
+        'q1', 'q3', 'iqr'];
+
+    /** @var array<string, string> Other names accepted for statistics. */
+    private const STAT_ALIASES = ['sd' => 'stddev', 'average' => 'mean', 'sum' => 'total', 'skew' => 'skewness',
+        'lowerquartile' => 'q1', 'upperquartile' => 'q3'];
+
+    /** @var string[] Characters that may join the two ends of a segment or ray. */
+    private const JOINERS = ['-', '>', '→', '–', '—'];
 
     /** @var string[] Comparison operators, longest first so "<=" wins over "<". */
     public const OPERATORS = ['<=', '>=', '!=', '=', '<', '>'];
@@ -235,6 +243,51 @@ final class definition_parser {
     }
 
     /**
+     * Parse the two different ends of a segment or ray, joined by "--", "->" or nothing.
+     *
+     * @param string $text definition
+     * @param string $error language string used when the text is not two points
+     * @return float[] [x1, y1, x2, y2]
+     */
+    private function two_points(string $text, string $error): array {
+        $plain = '';
+        $depth = 0;
+        foreach (preg_split('//u', $text, -1, PREG_SPLIT_NO_EMPTY) as $ch) {
+            if ($ch === '(') {
+                $depth++;
+            } else if ($ch === ')') {
+                $depth--;
+            }
+            $plain .= ($depth === 0 && in_array($ch, self::JOINERS, true)) ? ' ' : $ch;
+        }
+        $points = $this->points($plain);
+        if (count($points) !== 2 || ($points[0][0] == $points[1][0] && $points[0][1] == $points[1][1])) {
+            throw new expression_exception($error, trim($text));
+        }
+        return [$points[0][0], $points[0][1], $points[1][0], $points[1][1]];
+    }
+
+    /**
+     * Parse a segment target "(x1, y1) -- (x2, y2)". The order of the ends does not matter.
+     *
+     * @param string $text definition
+     * @return float[] [x1, y1, x2, y2]
+     */
+    public function segment(string $text): array {
+        return $this->two_points($text, 'errorsegment');
+    }
+
+    /**
+     * Parse a ray target "(x1, y1) -> (x2, y2)": it starts at the first point and passes through the second.
+     *
+     * @param string $text definition
+     * @return float[] [x1, y1, x2, y2]
+     */
+    public function ray(string $text): array {
+        return $this->two_points($text, 'errorray');
+    }
+
+    /**
      * Parse an interval "[a, b]".
      *
      * @param string $text group text including brackets
@@ -425,7 +478,7 @@ final class definition_parser {
     public function stat(string $text): array {
         $parts = self::split_comparison($text);
         $stat = $parts ? strtolower($parts[0]) : '';
-        $stat = ['sd' => 'stddev', 'average' => 'mean', 'sum' => 'total', 'skew' => 'skewness'][$stat] ?? $stat;
+        $stat = self::STAT_ALIASES[$stat] ?? $stat;
         if ($parts === null || !in_array($stat, self::STATS, true)) {
             throw new expression_exception('errorstat', $text);
         }
@@ -545,27 +598,32 @@ final class definition_parser {
     }
 
     /**
-     * Parse the starting elements of a points question: one point list or one vector per line.
+     * Parse the starting elements of a points question.
+     *
+     * One element per line: a point list "(1, 2) (3, 4)", a vector "(0, 0) -> (2, 1)",
+     * "segment (0, 0) (2, 1)" or "ray (0, 0) -> (2, 1)".
      *
      * @param string $text all lines
-     * @return array{points: array<int, float[]>, vectors: array<int, float[]>}
+     * @return array{points: array, vectors: array, segments: array, rays: array}
      */
     public function initial_elements(string $text): array {
-        $points = [];
-        $vectors = [];
+        $elements = ['points' => [], 'vectors' => [], 'segments' => [], 'rays' => []];
         foreach (preg_split('/\R/', $text) as $line) {
             $line = trim($line);
             if ($line === '') {
                 continue;
             }
-            if (str_contains($line, '->') || str_contains($line, '→')) {
+            if (preg_match('/^(segment|ray)s?\b(.*)$/i', $line, $m)) {
+                $kind = strtolower($m[1]);
+                $elements[$kind . 's'][] = $kind === 'ray' ? $this->ray($m[2]) : $this->segment($m[2]);
+            } else if (str_contains($line, '->') || str_contains($line, '→')) {
                 $v = $this->vector($line);
-                $vectors[] = [$v['x1'], $v['y1'], $v['x2'], $v['y2']];
+                $elements['vectors'][] = [$v['x1'], $v['y1'], $v['x2'], $v['y2']];
             } else {
-                $points = array_merge($points, $this->points($line));
+                $elements['points'] = array_merge($elements['points'], $this->points($line));
             }
         }
-        return ['points' => $points, 'vectors' => $vectors];
+        return $elements;
     }
 
     /**

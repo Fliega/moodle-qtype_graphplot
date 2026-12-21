@@ -34,20 +34,20 @@ final class form_mapper {
     public const AXIS_FIELDS = [
         'xmin' => 'xmin', 'xmax' => 'xmax', 'ymin' => 'ymin', 'ymax' => 'ymax', 'xstep' => 'xstep', 'ystep' => 'ystep',
         'xminor' => 'xminor', 'yminor' => 'yminor', 'xscale' => 'xscale', 'yscale' => 'yscale', 'xlabel' => 'xlabel',
-        'ylabel' => 'ylabel', 'snapmode' => 'snap', 'showtable' => 'showtable', 'layers' => 'layers',
+        'ylabel' => 'ylabel', 'snapmode' => 'snap', 'showtable' => 'showtable', 'layers' => 'layers', 'gridtype' => 'grid',
     ];
 
     /** @var array<string, string> Form field => initialstate key. */
     public const STATE_FIELDS = [
         'pointtools' => 'pointtools', 'maxpoints' => 'maxpoints', 'initialpoints' => 'initialpoints',
         'curvetemplate' => 'template', 'hparam' => 'hparam', 'vparam' => 'vparam',
-        'barlabels' => 'labels', 'barxvalues' => 'xvalues', 'barvalues' => 'values',
+        'barlabels' => 'labels', 'barxvalues' => 'xvalues', 'barvalues' => 'values', 'barchart' => 'chart',
         'maxboundaries' => 'maxboundaries',
     ];
 
     /** @var string[] Grading settings, same name in form and JSON. */
     public const GRADING_FIELDS = ['samples', 'mincoverage', 'angletol', 'angletolmax', 'extrapenalty', 'iouweight',
-        'resolution', 'boundarytol'];
+        'resolution', 'boundarytol', 'pointdistance'];
 
     /** @var string[] Integer settings. */
     private const INT_FIELDS = ['xminor', 'yminor', 'showtable', 'maxpoints', 'maxboundaries'];
@@ -63,12 +63,14 @@ final class form_mapper {
             'xmin' => '-10', 'xmax' => '10', 'ymin' => '-10', 'ymax' => '10', 'xstep' => '1', 'ystep' => '1',
             'xminor' => 0, 'yminor' => 0, 'xscale' => 'linear', 'yscale' => 'linear', 'xlabel' => 'x', 'ylabel' => 'y',
             'snapmode' => get_config('qtype_graphplot', 'defaultsnap') ?: 'grid', 'showtable' => 1, 'layers' => '',
-            'pointtools' => 'points', 'maxpoints' => 0, 'initialpoints' => '',
+            'gridtype' => 'cartesian',
+            'pointtools' => 'point', 'maxpoints' => 0, 'initialpoints' => '',
             'curvetemplate' => '', 'hparam' => '', 'vparam' => '',
-            'barlabels' => '', 'barxvalues' => '', 'barvalues' => '', 'maxboundaries' => 4,
+            'barlabels' => '', 'barxvalues' => '', 'barvalues' => '', 'barchart' => 'bars', 'maxboundaries' => 4,
             'samples' => (string)(get_config('qtype_graphplot', 'defaultsamples') ?: 100), 'mincoverage' => '0.9',
             'angletol' => '5', 'angletolmax' => '15', 'extrapenalty' => '0.1', 'iouweight' => '0.7',
             'resolution' => (string)(get_config('qtype_graphplot', 'regionresolution') ?: 60), 'boundarytol' => '',
+            'pointdistance' => 'euclidean',
         ];
     }
 
@@ -100,6 +102,7 @@ final class form_mapper {
         foreach (self::STATE_FIELDS as $field => $key) {
             $state[$key] = $get($field);
         }
+        $state['pointtools'] = implode(',', self::pack_tools($formdata, (string)$get('pointtools')));
         $state['params'] = [];
         foreach ((array)($formdata->paramname ?? []) as $i => $name) {
             $name = trim((string)$name);
@@ -166,6 +169,28 @@ final class form_mapper {
     }
 
     /**
+     * The tools ticked in the editing form, or else those of the "pointtools" field.
+     *
+     * @param \stdClass $formdata form data
+     * @param string $fallback value of the "pointtools" field
+     * @return string[]
+     */
+    public static function pack_tools(\stdClass $formdata, string $fallback): array {
+        $ticked = [];
+        $present = false;
+        foreach (graph::POINT_KINDS as $kind) {
+            $field = 'pointtool_' . $kind;
+            if (isset($formdata->$field)) {
+                $present = true;
+                if (!empty($formdata->$field)) {
+                    $ticked[] = $kind;
+                }
+            }
+        }
+        return graph::parse_tools($present ? implode(',', $ticked) : $fallback);
+    }
+
+    /**
      * A number from an optional form field, or null when blank.
      *
      * @param mixed $value form value
@@ -205,6 +230,10 @@ final class form_mapper {
             if (array_key_exists($field, $grading)) {
                 $data[$field] = $grading[$field];
             }
+        }
+        $tools = graph::parse_tools((string)($state['pointtools'] ?? ''));
+        foreach (graph::POINT_KINDS as $kind) {
+            $data['pointtool_' . $kind] = in_array($kind, $tools, true) ? 1 : 0;
         }
         foreach (array_values($state['params'] ?? []) as $i => $p) {
             $data['paramname'][$i] = $p['name'] ?? '';

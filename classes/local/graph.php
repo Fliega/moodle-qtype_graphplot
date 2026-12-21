@@ -49,12 +49,30 @@ final class graph {
 
     /** @var array<string, string[]> Target types allowed per grading method. */
     public const METHOD_TARGETS = [
-        'coordinate' => ['point', 'vector'],
+        'coordinate' => ['point', 'vector', 'segment', 'ray'],
         'curve_sample' => ['equation'],
         'qualitative' => ['rule'],
         'stats' => ['bar', 'stat'],
         'region' => ['region'],
     ];
+
+    /** @var array<string, string> State key of each element kind in points mode. */
+    public const POINT_KINDS = ['points' => 'point', 'vectors' => 'vector', 'segments' => 'segment', 'rays' => 'ray'];
+
+    /** @var array<string, string[]> Stored tool settings of earlier versions. */
+    private const LEGACY_TOOLS = ['points' => ['point'], 'vectors' => ['vector'], 'both' => ['point', 'vector']];
+
+    /** @var string[] Chart types in bars mode. */
+    public const CHARTS = ['bars', 'boxplot', 'pie'];
+
+    /** @var string[] The five values of a box plot, in order. */
+    public const BOX_LABELS = ['Min', 'Q1', 'Median', 'Q3', 'Max'];
+
+    /** @var string[] Statistics a box plot defines. */
+    public const BOX_STATS = ['min', 'q1', 'median', 'q3', 'max', 'range', 'iqr'];
+
+    /** @var float Total of the slices of a pie chart. */
+    public const PIE_TOTAL = 100.0;
 
     /** @var int Hard limit on points or vectors per answer. */
     public const LIMIT_ELEMENTS = 50;
@@ -111,7 +129,12 @@ final class graph {
         public readonly array $values = [],
     ) {
         $this->parser = new definition_parser($values);
-        $this->axis = self::resolve_axis($axisconfig);
+        $axis = self::resolve_axis($axisconfig);
+        if ($mode !== 'points') {
+            // Only points questions offer a polar grid.
+            $axis['grid'] = 'cartesian';
+        }
+        $this->axis = $axis;
     }
 
     /**
@@ -147,6 +170,7 @@ final class graph {
             'ylabel' => (string)($config['ylabel'] ?? ''),
             'snap' => in_array($config['snap'] ?? '', ['grid', 'half', 'free'], true) ? $config['snap'] : 'grid',
             'showtable' => !empty($config['showtable']),
+            'grid' => ($config['grid'] ?? '') === 'polar' ? 'polar' : 'cartesian',
         ];
         if ($axis['xmax'] <= $axis['xmin']) {
             $axis['xmax'] = $axis['xmin'] + 10;
@@ -166,6 +190,10 @@ final class graph {
         }
         if ($axis['yscale'] === 'log' && $axis['ymin'] <= 0) {
             $axis['yscale'] = 'linear';
+        }
+        // Circles around the origin only make sense when both axes are linear.
+        if ($axis['xscale'] !== 'linear' || $axis['yscale'] !== 'linear') {
+            $axis['grid'] = 'cartesian';
         }
         return $axis;
     }
@@ -195,6 +223,36 @@ final class graph {
      */
     public function unit(): float {
         return min($this->axis['xstep'], $this->axis['ystep']);
+    }
+
+    /**
+     * Distance between two points as the coordinate grader measures it.
+     *
+     * Plain Euclidean distance, or with the "axes" setting the larger of the
+     * x and y differences, the y difference first converted to x units by the
+     * ratio of the grid steps. A tolerance then means the same number of grid
+     * steps in both directions, which suits axes with different units.
+     *
+     * @param float $x1 first x
+     * @param float $y1 first y
+     * @param float $x2 second x
+     * @param float $y2 second y
+     * @return float
+     */
+    public function distance(float $x1, float $y1, float $x2, float $y2): float {
+        if ($this->separate_axes()) {
+            return max(abs($x1 - $x2), abs($y1 - $y2) * $this->axis['xstep'] / $this->axis['ystep']);
+        }
+        return hypot($x1 - $x2, $y1 - $y2);
+    }
+
+    /**
+     * Whether distances are measured separately along x and y.
+     *
+     * @return bool
+     */
+    public function separate_axes(): bool {
+        return ($this->gradingconfig['pointdistance'] ?? '') === 'axes';
     }
 
     /**
@@ -278,11 +336,24 @@ final class graph {
     }
 
     /**
-     * Bar labels.
+     * Chart type of a bars question: bars, boxplot or pie.
+     *
+     * @return string
+     */
+    public function chart(): string {
+        $chart = $this->initialstate['chart'] ?? 'bars';
+        return in_array($chart, self::CHARTS, true) ? $chart : 'bars';
+    }
+
+    /**
+     * Bar labels. A box plot always has its five fixed values.
      *
      * @return string[]
      */
     public function bar_labels(): array {
+        if ($this->chart() === 'boxplot') {
+            return self::BOX_LABELS;
+        }
         $labels = array_map('trim', explode(',', (string)($this->initialstate['labels'] ?? '')));
         $labels = array_values(array_filter($labels, fn($l) => $l !== ''));
         return array_slice($labels, 0, self::LIMIT_BARS);
@@ -321,11 +392,55 @@ final class graph {
         } catch (expression_exception $e) {
             $values = [];
         }
+        $chart = $this->chart();
+        if ($chart === 'boxplot' && count($values) !== $n) {
+            // Spread the five values evenly over the visible range.
+            $values = [];
+            for ($i = 1; $i <= $n; $i++) {
+                $values[] = round($this->axis['ymin'] + $this->height() * $i / ($n + 1), 6);
+            }
+        }
+        if ($chart === 'pie') {
+            return $this->pie_shares($values, array_fill(0, $n, round(self::PIE_TOTAL / max(1, $n), 6)));
+        }
         $values = array_slice($values, 0, $n);
         while (count($values) < $n) {
             $values[] = max(0.0, $this->axis['ymin']);
         }
+        return $chart === 'boxplot' ? $this->box_values($values) : $values;
+    }
+
+    /**
+     * Box plot values clamped to the visible range and in ascending order.
+     *
+     * @param float[] $values five values
+     * @return float[]
+     */
+    private function box_values(array $values): array {
+        $values = array_map(fn($v) => max($this->axis['ymin'], min($this->axis['ymax'], (float)$v)), $values);
+        sort($values);
         return $values;
+    }
+
+    /**
+     * Pie slices as shares that add up to 100.
+     *
+     * @param array $values slice sizes, any scale
+     * @param float[] $fallback used when the slices add up to nothing
+     * @return float[]
+     */
+    private function pie_shares(array $values, array $fallback): array {
+        $n = count($fallback);
+        $shares = [];
+        for ($i = 0; $i < $n; $i++) {
+            $v = $values[$i] ?? 0;
+            $shares[] = is_numeric($v) && is_finite((float)$v) ? max(0.0, (float)$v) : 0.0;
+        }
+        $total = array_sum($shares);
+        if ($total <= 0) {
+            return $fallback;
+        }
+        return array_map(fn($v) => round($v * self::PIE_TOTAL / $total, 6), $shares);
     }
 
     /**
@@ -349,13 +464,30 @@ final class graph {
     }
 
     /**
-     * Which element tools a points question offers: points, vectors or both.
+     * Which element tools a points question offers, in a fixed order.
      *
-     * @return string
+     * Stored as a comma separated list such as "point,segment"; the values
+     * "points", "vectors" and "both" of earlier versions are still read.
+     *
+     * @return string[] some of point, vector, segment and ray; never empty
      */
-    public function point_tools(): string {
-        $tools = $this->initialstate['pointtools'] ?? 'points';
-        return in_array($tools, ['points', 'vectors', 'both'], true) ? $tools : 'points';
+    public function point_tools(): array {
+        return self::parse_tools((string)($this->initialstate['pointtools'] ?? ''));
+    }
+
+    /**
+     * Read a stored tool setting.
+     *
+     * @param string $value comma separated tools, or a setting of an earlier version
+     * @return string[]
+     */
+    public static function parse_tools(string $value): array {
+        if (isset(self::LEGACY_TOOLS[$value])) {
+            return self::LEGACY_TOOLS[$value];
+        }
+        $listed = array_map('trim', explode(',', strtolower($value)));
+        $tools = array_values(array_intersect(self::POINT_KINDS, $listed));
+        return $tools ?: ['point'];
     }
 
     /**
@@ -369,9 +501,12 @@ final class graph {
                 try {
                     $elements = $this->parser->initial_elements((string)($this->initialstate['initialpoints'] ?? ''));
                 } catch (expression_exception $e) {
-                    $elements = ['points' => [], 'vectors' => []];
+                    $elements = [];
                 }
-                return $elements;
+                return array_map(fn($key) => $elements[$key] ?? [], array_combine(
+                    array_keys(self::POINT_KINDS),
+                    array_keys(self::POINT_KINDS)
+                ));
             case 'curve':
                 $params = [];
                 foreach ($this->params() as $p) {
@@ -444,6 +579,39 @@ final class graph {
     }
 
     /**
+     * Clean a point [x, y].
+     *
+     * @param mixed $p input
+     * @return float[]|null
+     */
+    private function clean_point($p): ?array {
+        if (!is_array($p) || count($p) < 2) {
+            return null;
+        }
+        $x = $this->cx($p[0] ?? null);
+        $y = $this->cy($p[1] ?? null);
+        return ($x === null || $y === null) ? null : [$x, $y];
+    }
+
+    /**
+     * Clean an element with two ends [x1, y1, x2, y2].
+     *
+     * @param mixed $v input
+     * @param bool $distinct whether both ends must differ (segments and rays)
+     * @return float[]|null
+     */
+    private function clean_line($v, bool $distinct): ?array {
+        if (!is_array($v) || count($v) < 4) {
+            return null;
+        }
+        $c = [$this->cx($v[0] ?? null), $this->cy($v[1] ?? null), $this->cx($v[2] ?? null), $this->cy($v[3] ?? null)];
+        if (in_array(null, $c, true) || ($distinct && $c[0] == $c[2] && $c[1] == $c[3])) {
+            return null;
+        }
+        return $c;
+    }
+
+    /**
      * Turn untrusted input into a valid state for this graph.
      *
      * Limits and locks set by the teacher are enforced here: locked curve
@@ -458,31 +626,20 @@ final class graph {
         switch ($this->mode) {
             case 'points':
                 $tools = $this->point_tools();
-                $points = [];
-                if ($tools !== 'vectors') {
-                    foreach (array_slice((array)($data['points'] ?? []), 0, $this->max_elements()) as $p) {
-                        if (is_array($p) && count($p) >= 2) {
-                            $x = $this->cx($p[0] ?? null);
-                            $y = $this->cy($p[1] ?? null);
-                            if ($x !== null && $y !== null) {
-                                $points[] = [$x, $y];
-                            }
+                $state = [];
+                foreach (self::POINT_KINDS as $key => $kind) {
+                    $state[$key] = [];
+                    if (!in_array($kind, $tools, true)) {
+                        continue;
+                    }
+                    foreach (array_slice((array)($data[$key] ?? []), 0, $this->max_elements()) as $element) {
+                        $clean = $kind === 'point' ? $this->clean_point($element) : $this->clean_line($element, $kind !== 'vector');
+                        if ($clean !== null) {
+                            $state[$key][] = $clean;
                         }
                     }
                 }
-                $vectors = [];
-                if ($tools !== 'points') {
-                    foreach (array_slice((array)($data['vectors'] ?? []), 0, $this->max_elements()) as $v) {
-                        if (is_array($v) && count($v) >= 4) {
-                            $c = [$this->cx($v[0] ?? null), $this->cy($v[1] ?? null), $this->cx($v[2] ?? null),
-                                $this->cy($v[3] ?? null)];
-                            if (!in_array(null, $c, true)) {
-                                $vectors[] = $c;
-                            }
-                        }
-                    }
-                }
-                return ['points' => $points, 'vectors' => $vectors];
+                return $state;
 
             case 'curve':
                 $params = [];
@@ -514,12 +671,21 @@ final class graph {
 
             case 'bars':
                 $initial = $this->bar_initial();
-                $bars = [];
                 $input = array_values((array)($data['bars'] ?? []));
-                foreach ($initial as $i => $start) {
-                    $bars[] = self::clean($input[$i] ?? null, min(0.0, $this->axis['ymin']), $this->axis['ymax']) ?? $start;
+                $chart = $this->chart();
+                if ($chart === 'pie') {
+                    $shares = [];
+                    foreach ($initial as $i => $start) {
+                        $shares[] = self::clean($input[$i] ?? null, 0.0, self::PIE_TOTAL) ?? $start;
+                    }
+                    return ['bars' => $this->pie_shares($shares, $initial)];
                 }
-                return ['bars' => $bars];
+                $bars = [];
+                $low = $chart === 'boxplot' ? $this->axis['ymin'] : min(0.0, $this->axis['ymin']);
+                foreach ($initial as $i => $start) {
+                    $bars[] = self::clean($input[$i] ?? null, $low, $this->axis['ymax']) ?? $start;
+                }
+                return ['bars' => $chart === 'boxplot' ? $this->box_values($bars) : $bars];
 
             case 'region':
                 $boundaries = [];
@@ -556,7 +722,8 @@ final class graph {
      */
     public function has_content(array $state): bool {
         return match ($this->mode) {
-            'points' => !empty($state['points']) || !empty($state['vectors']),
+            'points' => !empty($state['points']) || !empty($state['vectors']) || !empty($state['segments'])
+                || !empty($state['rays']),
             'curve' => !empty($state['params']) || $this->template() !== null,
             'sketch' => !empty($state['strokes']),
             'bars' => !empty($state['bars']),

@@ -138,6 +138,12 @@ final class validator {
         if (($data->yscale ?? '') === 'log' && $ymin !== null && $ymin <= 0) {
             $this->error('ymin', 'errorlogpositive');
         }
+        if (
+            ($data->gridtype ?? '') === 'polar'
+            && (($data->xscale ?? 'linear') !== 'linear' || ($data->yscale ?? 'linear') !== 'linear')
+        ) {
+            $this->error('gridtype', 'errorpolarscale');
+        }
 
         // Random variables.
         $varnames = [];
@@ -192,6 +198,11 @@ final class validator {
             } catch (expression_exception $e) {
                 $this->error('initialpoints', 'errorfield', $e->getMessage());
             }
+            $ticked = array_filter(graph::POINT_KINDS, fn($kind) => !empty($data->{'pointtool_' . $kind}));
+            $boxes = array_filter(graph::POINT_KINDS, fn($kind) => isset($data->{'pointtool_' . $kind}));
+            if ($boxes && !$ticked) {
+                $this->error('pointtoolgroup', 'errornotools');
+            }
             $max = (int)($data->maxpoints ?? 0);
             if ($max < 0 || $max > graph::LIMIT_ELEMENTS) {
                 $this->error('maxpoints', 'errorbetween', ['min' => 0, 'max' => graph::LIMIT_ELEMENTS]);
@@ -242,33 +253,82 @@ final class validator {
                 }
             }
         } else if ($mode === 'bars') {
-            $labels = array_map('trim', explode(',', (string)($data->barlabels ?? '')));
-            $labels = array_filter($labels, fn($l) => $l !== '');
-            if (!$labels) {
-                $this->error('barlabels', 'errornobars');
-            } else if (count($labels) > graph::LIMIT_BARS) {
-                $this->error('barlabels', 'errorbetween', ['min' => 1, 'max' => graph::LIMIT_BARS]);
-            } else if (count(array_unique(array_map('core_text::strtolower', $labels))) !== count($labels)) {
-                $this->error('barlabels', 'errorduplicatelabels');
-            }
-            foreach (['barxvalues', 'barvalues'] as $field) {
-                try {
-                    $list = $parser->number_list((string)($data->$field ?? ''));
-                    if ($list && count($list) !== count($labels)) {
-                        $this->error($field, 'errorbarcount', count($labels));
-                    }
-                } catch (expression_exception $e) {
-                    $this->error($field, 'errorfield', $e->getMessage());
-                }
-            }
+            $this->check_chart($data, $graph);
         } else if ($mode === 'region') {
             $max = (int)($data->maxboundaries ?? 0);
             if ($max < 1 || $max > graph::LIMIT_BOUNDARIES) {
                 $this->error('maxboundaries', 'errorbetween', ['min' => 1, 'max' => graph::LIMIT_BOUNDARIES]);
             }
         }
+        $this->check_targets($data, $graph, $method);
+        $this->check_grading($data);
+    }
 
-        // Answer key.
+    /**
+     * Check the settings of a bars question for its chart type.
+     *
+     * @param \stdClass $data form data
+     * @param graph $graph the graph
+     */
+    private function check_chart(\stdClass $data, graph $graph): void {
+        $parser = $graph->parser;
+        $chart = $graph->chart();
+        if ($chart === 'boxplot') {
+            try {
+                $values = $parser->number_list((string)($data->barvalues ?? ''));
+                if ($values && count($values) !== count(graph::BOX_LABELS)) {
+                    $this->error('barvalues', 'errorbarcount', count(graph::BOX_LABELS));
+                } else if ($values !== $this->sorted($values)) {
+                    $this->error('barvalues', 'errorboxorder');
+                }
+            } catch (expression_exception $e) {
+                $this->error('barvalues', 'errorfield', $e->getMessage());
+            }
+            return;
+        }
+        $labels = array_map('trim', explode(',', (string)($data->barlabels ?? '')));
+        $labels = array_filter($labels, fn($l) => $l !== '');
+        if (!$labels) {
+            $this->error('barlabels', 'errornobars');
+        } else if (count($labels) > graph::LIMIT_BARS) {
+            $this->error('barlabels', 'errorbetween', ['min' => 1, 'max' => graph::LIMIT_BARS]);
+        } else if (count(array_unique(array_map('core_text::strtolower', $labels))) !== count($labels)) {
+            $this->error('barlabels', 'errorduplicatelabels');
+        }
+        foreach ($chart === 'pie' ? ['barvalues'] : ['barxvalues', 'barvalues'] as $field) {
+            try {
+                $list = $parser->number_list((string)($data->$field ?? ''));
+                if ($list && count($list) !== count($labels)) {
+                    $this->error($field, 'errorbarcount', count($labels));
+                } else if ($chart === 'pie' && $list && (min($list) < 0 || array_sum($list) <= 0)) {
+                    $this->error($field, 'errorpievalues');
+                }
+            } catch (expression_exception $e) {
+                $this->error($field, 'errorfield', $e->getMessage());
+            }
+        }
+    }
+
+    /**
+     * A list sorted in ascending order.
+     *
+     * @param float[] $values the values
+     * @return float[]
+     */
+    private function sorted(array $values): array {
+        sort($values);
+        return $values;
+    }
+
+    /**
+     * Check the answer key.
+     *
+     * @param \stdClass $data form data
+     * @param graph $graph the graph
+     * @param string $method grading method
+     */
+    private function check_targets(\stdClass $data, graph $graph, string $method): void {
+        $parser = $graph->parser;
         $allowed = graph::METHOD_TARGETS[$method] ?? [];
         $count = 0;
         $weights = 0.0;
@@ -288,9 +348,11 @@ final class validator {
                 match ($type) {
                     'point' => $parser->point($def),
                     'vector' => $parser->vector($def),
+                    'segment' => $parser->segment($def),
+                    'ray' => $parser->ray($def),
                     'equation' => $parser->equation($def),
                     'bar' => $parser->bar($def, $graph->bar_labels()),
-                    'stat' => $parser->stat($def),
+                    'stat' => $this->check_stat($graph, $def, $field),
                     'region' => $parser->region($def),
                     'rule' => $this->check_rule($graph, $def, $field),
                 };
@@ -322,8 +384,14 @@ final class validator {
         } else if ($weights <= 0) {
             $this->error('targetweight[0]', 'errorweights');
         }
+    }
 
-        // Grading settings.
+    /**
+     * Check the grading settings.
+     *
+     * @param \stdClass $data form data
+     */
+    private function check_grading(\stdClass $data): void {
         $ranges = ['samples' => [10, 1000], 'mincoverage' => [0, 1], 'angletol' => [0, 180], 'angletolmax' => [0, 180],
             'extrapenalty' => [0, 1], 'iouweight' => [0, 1], 'resolution' => [10, 200]];
         foreach ($ranges as $field => [$min, $max]) {
@@ -336,6 +404,27 @@ final class validator {
         if ($boundarytol !== '' && (form_mapper::optional_number($boundarytol) ?? -1) <= 0) {
             $this->error('boundarytol', 'errornonnegative');
         }
+        if (!in_array($data->pointdistance ?? 'euclidean', ['euclidean', 'axes'], true)) {
+            $this->error('pointdistance', 'errorpointdistance');
+        }
+    }
+
+    /**
+     * Check a statistic, including whether the chart type defines it.
+     *
+     * @param graph $graph the graph
+     * @param string $def statistic text
+     * @param string $field element name for errors
+     * @return array the parsed statistic
+     */
+    private function check_stat(graph $graph, string $def, string $field): array {
+        $stat = $graph->parser->stat($def);
+        if ($graph->chart() === 'pie') {
+            $this->error($field, 'errorstatpie');
+        } else if ($graph->chart() === 'boxplot' && !in_array($stat['stat'], graph::BOX_STATS, true)) {
+            $this->error($field, 'errorstatboxplot', implode(', ', graph::BOX_STATS));
+        }
+        return $stat;
     }
 
     /**

@@ -115,6 +115,11 @@ class qtype_graphplot_edit_form extends question_edit_form {
         );
         $mform->addHelpButton('snapmode', 'snapmode', 'qtype_graphplot');
 
+        $mform->addElement('select', 'gridtype', $str('gridtype'), ['cartesian' => $str('grid_cartesian'),
+            'polar' => $str('grid_polar')]);
+        $mform->addHelpButton('gridtype', 'gridtype', 'qtype_graphplot');
+        $mform->hideIf('gridtype', 'plotmode', 'neq', 'points');
+
         $mform->addElement('advcheckbox', 'showtable', $str('showtable'));
         $mform->addHelpButton('showtable', 'showtable', 'qtype_graphplot');
 
@@ -134,20 +139,20 @@ class qtype_graphplot_edit_form extends question_edit_form {
         $mform->addElement('header', 'modehdr', $str('modeheader'));
         $mform->setExpanded('modehdr', true);
 
-        $mform->addElement(
-            'select',
-            'pointtools',
-            $str('pointtools'),
-            ['points' => $str('tools_points'), 'vectors' => $str('tools_vectors'), 'both' => $str('tools_both')]
-        );
-        $mform->addHelpButton('pointtools', 'pointtools', 'qtype_graphplot');
+        $tools = [];
+        foreach (graph::POINT_KINDS as $kind) {
+            $tools[] = $mform->createElement('advcheckbox', 'pointtool_' . $kind, '', $str('tool_' . $kind));
+        }
+        $mform->addGroup($tools, 'pointtoolgroup', $str('pointtools'), ' ', false);
+        $mform->setDefault('pointtool_point', 1);
+        $mform->addHelpButton('pointtoolgroup', 'pointtools', 'qtype_graphplot');
         $mform->addElement('text', 'maxpoints', $str('maxpoints'), ['size' => 4]);
         $mform->setType('maxpoints', PARAM_INT);
         $mform->addHelpButton('maxpoints', 'maxpoints', 'qtype_graphplot');
         $mform->addElement('textarea', 'initialpoints', $str('initialpoints'), ['rows' => 2, 'cols' => 60]);
         $mform->setType('initialpoints', PARAM_RAW_TRIMMED);
         $mform->addHelpButton('initialpoints', 'initialpoints', 'qtype_graphplot');
-        foreach (['pointtools', 'maxpoints', 'initialpoints'] as $field) {
+        foreach (['pointtoolgroup', 'maxpoints', 'initialpoints'] as $field) {
             $mform->hideIf($field, 'plotmode', 'neq', 'points');
         }
 
@@ -191,6 +196,12 @@ class qtype_graphplot_edit_form extends question_edit_form {
             $mform->hideIf($field, 'plotmode', 'neq', 'curve');
         }
 
+        $charts = [];
+        foreach (graph::CHARTS as $chart) {
+            $charts[$chart] = $str('chart_' . $chart);
+        }
+        $mform->addElement('select', 'barchart', $str('barchart'), $charts);
+        $mform->addHelpButton('barchart', 'barchart', 'qtype_graphplot');
         $mform->addElement('text', 'barlabels', $str('barlabels'), ['size' => 60]);
         $mform->setType('barlabels', PARAM_TEXT);
         $mform->addHelpButton('barlabels', 'barlabels', 'qtype_graphplot');
@@ -200,9 +211,11 @@ class qtype_graphplot_edit_form extends question_edit_form {
         $mform->addElement('text', 'barvalues', $str('barvalues'), ['size' => 60]);
         $mform->setType('barvalues', PARAM_RAW_TRIMMED);
         $mform->addHelpButton('barvalues', 'barvalues', 'qtype_graphplot');
-        foreach (['barlabels', 'barxvalues', 'barvalues'] as $field) {
+        foreach (['barchart', 'barlabels', 'barxvalues', 'barvalues'] as $field) {
             $mform->hideIf($field, 'plotmode', 'neq', 'bars');
         }
+        $mform->hideIf('barlabels', 'barchart', 'eq', 'boxplot');
+        $mform->hideIf('barxvalues', 'barchart', 'neq', 'bars');
 
         $mform->addElement('text', 'maxboundaries', $str('maxboundaries'), ['size' => 4]);
         $mform->setType('maxboundaries', PARAM_INT);
@@ -281,12 +294,18 @@ class qtype_graphplot_edit_form extends question_edit_form {
         $mform->addElement('header', 'gradinghdr', $str('gradingheader'));
         $fields = [
             'samples' => ['curve_sample'], 'mincoverage' => ['curve_sample'],
-            'angletol' => ['coordinate'], 'angletolmax' => ['coordinate'], 'extrapenalty' => ['coordinate'],
+            'pointdistance' => ['coordinate'], 'angletol' => ['coordinate'], 'angletolmax' => ['coordinate'],
+            'extrapenalty' => ['coordinate'],
             'iouweight' => ['region'], 'resolution' => ['region'], 'boundarytol' => ['region'],
         ];
         foreach ($fields as $field => $methodsused) {
-            $mform->addElement('text', $field, $str($field), ['size' => 6]);
-            $mform->setType($field, PARAM_RAW_TRIMMED);
+            if ($field === 'pointdistance') {
+                $mform->addElement('select', $field, $str($field), ['euclidean' => $str('distance_euclidean'),
+                    'axes' => $str('distance_axes')]);
+            } else {
+                $mform->addElement('text', $field, $str($field), ['size' => 6]);
+                $mform->setType($field, PARAM_RAW_TRIMMED);
+            }
             $mform->addHelpButton($field, $field, 'qtype_graphplot');
             foreach (array_diff(array_keys(graph::METHOD_TARGETS), $methodsused) as $other) {
                 $mform->hideIf($field, 'gradingmethod', 'eq', $other);
@@ -307,7 +326,7 @@ class qtype_graphplot_edit_form extends question_edit_form {
         $this->add_interactive_settings();
 
         global $PAGE;
-        $PAGE->requires->js_call_amd('qtype_graphplot/author_plot', 'init', []);
+        $PAGE->requires->js_call_amd('qtype_graphplot/author_plot', 'init', [graph::MODE_METHODS, graph::METHOD_TARGETS]);
     }
 
     #[\Override]

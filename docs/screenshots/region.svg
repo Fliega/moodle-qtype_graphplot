@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="490" viewBox="0 0 880 490" font-family="-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+<rect width="880" height="490" fill="#f8f9fa"/>
+<rect x="16" y="16" width="848" height="458" rx="8" fill="#ffffff" stroke="#dee2e6"/>
+<text x="36" y="48" font-size="15" fill="#1d2125" font-weight="600" text-anchor="start">Question 11 · Region and inequality shading</text>
+<text x="36" y="72" font-size="13" fill="#1d2125" font-weight="normal" text-anchor="start">Shade the feasible region: x ≥ 0, y ≥ 0, x + 2y ≤ 8, 6x + 5y &lt; 30.</text>
+<clipPath id="plot5"><rect x="36" y="96" width="440" height="330" rx="6"/></clipPath>
+<rect x="36" y="96" width="440" height="330" rx="6" fill="#ffffff" stroke="#dee2e6"/>
+<line x1="36.0" y1="96" x2="36.0" y2="426" stroke="#dee2e6" opacity=".8"/>
+<line x1="84.9" y1="96" x2="84.9" y2="426" stroke="#dee2e6" opacity=".8"/>
+<line x1="133.8" y1="96" x2="133.8" y2="426" stroke="#dee2e6" opacity=".8"/>
+<line x1="182.7" y1="96" x2="182.7" y2="426" stroke="#dee2e6" opacity=".8"/>
+<line x1="231.6" y1="96" x2="231.6" y2="426" stroke="#dee2e6" opacity=".8"/>
+<line x1="280.4" y1="96" x2="280.4" y2="426" stroke="#dee2e6" opacity=".8"/>
+<line x1="329.3" y1="96" x2="329.3" y2="426" stroke="#dee2e6" opacity=".8"/>
+<line x1="378.2" y1="96" x2="378.2" y2="426" stroke="#dee2e6" opacity=".8"/>
+<line x1="427.1" y1="96" x2="427.1" y2="426" stroke="#dee2e6" opacity=".8"/>
+<line x1="476.0" y1="96" x2="476.0" y2="426" stroke="#dee2e6" opacity=".8"/>
+<line x1="36" y1="426.0" x2="476" y2="426.0" stroke="#dee2e6" opacity=".8"/>
+<line x1="36" y1="384.8" x2="476" y2="384.8" stroke="#dee2e6" opacity=".8"/>
+<line x1="36" y1="343.5" x2="476" y2="343.5" stroke="#dee2e6" opacity=".8"/>
+<line x1="36" y1="302.2" x2="476" y2="302.2" stroke="#dee2e6" opacity=".8"/>
+<line x1="36" y1="261.0" x2="476" y2="261.0" stroke="#dee2e6" opacity=".8"/>
+<line x1="36" y1="219.8" x2="476" y2="219.8" stroke="#dee2e6" opacity=".8"/>
+<line x1="36" y1="178.5" x2="476" y2="178.5" stroke="#dee2e6" opacity=".8"/>
+<line x1="36" y1="137.2" x2="476" y2="137.2" stroke="#dee2e6" opacity=".8"/>
+<line x1="36" y1="96.0" x2="476" y2="96.0" stroke="#dee2e6" opacity=".8"/>
+<line x1="36" y1="384.8" x2="476" y2="384.8" stroke="#1d2125" stroke-width="1.5"/>
+<line x1="84.9" y1="96" x2="84.9" y2="426" stroke="#1d2125" stroke-width="1.5"/>
+<text x="133.8" y="398.8" font-size="10" fill="#6a737b" text-anchor="middle">1</text>
+<text x="182.7" y="398.8" font-size="10" fill="#6a737b" text-anchor="middle">2</text>
+<text x="231.6" y="398.8" font-size="10" fill="#6a737b" text-anchor="middle">3</text>
+<text x="280.4" y="398.8" font-size="10" fill="#6a737b" text-anchor="middle">4</text>
+<text x="329.3" y="398.8" font-size="10" fill="#6a737b" text-anchor="middle">5</text>
+<text x="378.2" y="398.8" font-size="10" fill="#6a737b" text-anchor="middle">6</text>
+<text x="427.1" y="398.8" font-size="10" fill="#6a737b" text-anchor="middle">7</text>
+<text x="476.0" y="398.8" font-size="10" fill="#6a737b" text-anchor="middle">8</text>
+<text x="79.9" y="346.5" font-size="10" fill="#6a737b" text-anchor="end">1</text>
+<text x="79.9" y="305.2" font-size="10" fill="#6a737b" text-anchor="end">2</text>
+<text x="79.9" y="264.0" font-size="10" fill="#6a737b" text-anchor="end">3</text>
+<text x="79.9" y="222.8" font-size="10" fill="#6a737b" text-anchor="end">4</text>
+<text x="79.9" y="181.5" font-size="10" fill="#6a737b" text-anchor="end">5</text>
+<text x="79.9" y="140.2" font-size="10" fill="#6a737b" text-anchor="end">6</text>
+<text x="79.9" y="99.0" font-size="10" fill="#6a737b" text-anchor="end">7</text>
+<polygon points="84.9,384.8 329.3,384.8 224.6,278.7 84.9,219.8" fill="#0f6cbf" fill-opacity=".22"/>
+<polyline points="36.0,199.1 38.8,200.3 41.5,201.4 44.2,202.6 47.0,203.8 49.8,204.9 52.5,206.1 55.2,207.2 58.0,208.4 60.8,209.6 63.5,210.7 66.2,211.9 69.0,213.0 71.8,214.2 74.5,215.4 77.2,216.5 80.0,217.7 82.8,218.8 85.5,220.0 88.2,221.2 91.0,222.3 93.8,223.5 96.5,224.6 99.2,225.8 102.0,227.0 104.8,228.1 107.5,229.3 110.2,230.4 113.0,231.6 115.8,232.8 118.5,233.9 121.2,235.1 124.0,236.3 126.8,237.4 129.5,238.6 132.2,239.7 135.0,240.9 137.8,242.1 140.5,243.2 143.2,244.4 146.0,245.5 148.8,246.7 151.5,247.9 154.2,249.0 157.0,250.2 159.8,251.3 162.5,252.5 165.2,253.7 168.0,254.8 170.8,256.0 173.5,257.1 176.2,258.3 179.0,259.5 181.8,260.6 184.5,261.8 187.2,262.9 190.0,264.1 192.7,265.3 195.5,266.4 198.2,267.6 201.0,268.7 203.8,269.9 206.5,271.1 209.3,272.2 212.0,273.4 214.8,274.5 217.5,275.7 220.2,276.9 223.0,278.0 225.8,279.2 228.5,280.3 231.2,281.5 234.0,282.7 236.8,283.8 239.5,285.0 242.2,286.1 245.0,287.3 247.7,288.5 250.5,289.6 253.2,290.8 256.0,291.9 258.8,293.1 261.5,294.3 264.2,295.4 267.0,296.6 269.8,297.7 272.5,298.9 275.2,300.1 278.0,301.2 280.8,302.4 283.5,303.5 286.2,304.7 289.0,305.9 291.8,307.0 294.5,308.2 297.2,309.3 300.0,310.5 302.8,311.7 305.5,312.8 308.2,314.0 311.0,315.1 313.8,316.3 316.5,317.5 319.2,318.6 322.0,319.8 324.8,320.9 327.5,322.1 330.2,323.3 333.0,324.4 335.7,325.6 338.5,326.7 341.3,327.9 344.0,329.1 346.8,330.2 349.5,331.4 352.2,332.5 355.0,333.7 357.8,334.9 360.5,336.0 363.2,337.2 366.0,338.3 368.8,339.5 371.5,340.7 374.2,341.8 377.0,343.0 379.8,344.1 382.5,345.3 385.2,346.5 388.0,347.6 390.7,348.8 393.5,349.9 396.3,351.1 399.0,352.3 401.8,353.4 404.5,354.6 407.2,355.7 410.0,356.9 412.8,358.1 415.5,359.2 418.2,360.4 421.0,361.5 423.8,362.7 426.5,363.9 429.2,365.0 432.0,366.2 434.8,367.3 437.5,368.5 440.3,369.7 443.0,370.8 445.7,372.0 448.5,373.1 451.3,374.3 454.0,375.5 456.7,376.6 459.5,377.8 462.2,378.9 465.0,380.1 467.8,381.3 470.5,382.4 473.2,383.6 476.0,384.8" fill="none" clip-path="url(#plot5)" stroke="#0f6cbf" stroke-width="2.5"/>
+<polyline points="36.0,87.8 38.8,90.5 41.5,93.3 44.2,96.1 47.0,98.9 49.8,101.7 52.5,104.5 55.2,107.2 58.0,110.0 60.8,112.8 63.5,115.6 66.2,118.4 69.0,121.2 71.8,123.9 74.5,126.7 77.2,129.5 80.0,132.3 82.8,135.1 85.5,137.9 88.2,140.7 91.0,143.4 93.8,146.2 96.5,149.0 99.2,151.8 102.0,154.6 104.8,157.4 107.5,160.1 110.2,162.9 113.0,165.7 115.8,168.5 118.5,171.3 121.2,174.1 124.0,176.8 126.8,179.6 129.5,182.4 132.2,185.2 135.0,188.0 137.8,190.8 140.5,193.6 143.2,196.3 146.0,199.1 148.8,201.9 151.5,204.7 154.2,207.5 157.0,210.3 159.8,213.0 162.5,215.8 165.2,218.6 168.0,221.4 170.8,224.2 173.5,227.0 176.2,229.8 179.0,232.5 181.8,235.3 184.5,238.1 187.2,240.9 190.0,243.7 192.7,246.5 195.5,249.2 198.2,252.0 201.0,254.8 203.8,257.6 206.5,260.4 209.3,263.2 212.0,266.0 214.8,268.7 217.5,271.5 220.2,274.3 223.0,277.1 225.8,279.9 228.5,282.7 231.2,285.4 234.0,288.2 236.8,291.0 239.5,293.8 242.2,296.6 245.0,299.4 247.7,302.1 250.5,304.9 253.2,307.7 256.0,310.5 258.8,313.3 261.5,316.1 264.2,318.9 267.0,321.6 269.8,324.4 272.5,327.2 275.2,330.0 278.0,332.8 280.8,335.6 283.5,338.3 286.2,341.1 289.0,343.9 291.8,346.7 294.5,349.5 297.2,352.3 300.0,355.1 302.8,357.8 305.5,360.6 308.2,363.4 311.0,366.2 313.8,369.0 316.5,371.8 319.2,374.5 322.0,377.3 324.8,380.1 327.5,382.9 330.2,385.7 333.0,388.5 335.7,391.2 338.5,394.0 341.3,396.8 344.0,399.6 346.8,402.4 349.5,405.2 352.2,408.0 355.0,410.7 357.8,413.5 360.5,416.3 363.2,419.1 366.0,421.9 368.8,424.7 371.5,427.4 374.2,430.2 377.0,433.0 379.8,435.8 382.5,438.6 385.2,441.4 388.0,444.1 390.7,446.9 393.5,449.7 396.3,452.5 399.0,455.3 401.8,458.1 404.5,460.9 407.2,463.6 410.0,466.4 412.8,469.2 415.5,472.0 418.2,474.8 421.0,477.6 423.8,480.3 426.5,483.1 429.2,485.9 432.0,488.7 434.8,491.5 437.5,494.3 440.3,497.1 443.0,499.8 445.7,502.6 448.5,505.4 451.3,508.2" fill="none" clip-path="url(#plot5)" stroke="#0f6cbf" stroke-width="2.5" stroke-dasharray="8 6"/>
+<circle cx="84.9" cy="219.8" r="6" fill="#0f6cbf" stroke="#ffffff" stroke-width="2"/>
+<circle cx="476.0" cy="384.8" r="6" fill="#0f6cbf" stroke="#ffffff" stroke-width="2"/>
+<circle cx="84.9" cy="137.2" r="6" fill="#0f6cbf" stroke="#ffffff" stroke-width="2"/>
+<circle cx="329.3" cy="384.8" r="6" fill="#0f6cbf" stroke="#ffffff" stroke-width="2"/>
+<text x="358.66666666666663" y="318.75" font-size="12" fill="#1d2125" font-weight="normal" text-anchor="start">x + 2y ≤ 8</text>
+<text x="143.55555555555557" y="170.25" font-size="12" fill="#1d2125" font-weight="normal" text-anchor="start">6x + 5y &lt; 30</text>
+<text x="500" y="112" font-size="13" fill="#1d2125" font-weight="600" text-anchor="start">Boundaries</text>
+<rect x="500" y="124" width="340" height="34" rx="5" fill="#ffffff" stroke="#dee2e6"/>
+<text x="512" y="145" font-size="12" fill="#6a737b" font-weight="normal" text-anchor="start">Line 1</text><text x="570" y="145" font-size="12" fill="#1d2125" font-weight="normal" text-anchor="start">x + 2y ≤ 8</text>
+<rect x="760" y="130" width="70" height="22" rx="11" fill="#e7f1fa"/>
+<text x="795" y="145" font-size="11" fill="#0f6cbf" font-weight="normal" text-anchor="middle">Solid</text>
+<rect x="500" y="164" width="340" height="34" rx="5" fill="#ffffff" stroke="#dee2e6"/>
+<text x="512" y="185" font-size="12" fill="#6a737b" font-weight="normal" text-anchor="start">Line 2</text><text x="570" y="185" font-size="12" fill="#1d2125" font-weight="normal" text-anchor="start">6x + 5y &lt; 30</text>
+<rect x="760" y="170" width="70" height="22" rx="11" fill="#e7f1fa"/>
+<text x="795" y="185" font-size="11" fill="#0f6cbf" font-weight="normal" text-anchor="middle">Dashed</text>
+<rect x="500" y="218" width="340" height="62" rx="5" fill="#e7f1fa" stroke="#0f6cbf" stroke-opacity=".3"/>
+<text x="514" y="240" font-size="12" fill="#1d2125" font-weight="normal" text-anchor="start">Click inside the region to shade it.</text>
+<text x="514" y="258" font-size="12" fill="#6a737b" font-weight="normal" text-anchor="start">Space switches the selected boundary</text>
+<text x="514" y="273" font-size="12" fill="#6a737b" font-weight="normal" text-anchor="start">between solid and dashed.</text>
+<rect x="36" y="440" width="72" height="28" rx="5" fill="#ffffff" stroke="#dee2e6"/><text x="72.0" y="458" font-size="12" fill="#1d2125" font-weight="normal" text-anchor="middle">Boundary</text><rect x="114" y="440" width="51" height="28" rx="5" fill="#0f6cbf" stroke="#0f6cbf"/><text x="139.5" y="458" font-size="12" fill="#ffffff" font-weight="normal" text-anchor="middle">Shade</text><rect x="171" y="440" width="44" height="28" rx="5" fill="#ffffff" stroke="#dee2e6"/><text x="193.0" y="458" font-size="12" fill="#1d2125" font-weight="normal" text-anchor="middle">Undo</text><rect x="221" y="440" width="44" height="28" rx="5" fill="#ffffff" stroke="#dee2e6"/><text x="243.0" y="458" font-size="12" fill="#1d2125" font-weight="normal" text-anchor="middle">Redo</text><rect x="271" y="440" width="51" height="28" rx="5" fill="#ffffff" stroke="#dee2e6"/><text x="296.5" y="458" font-size="12" fill="#1d2125" font-weight="normal" text-anchor="middle">Reset</text><rect x="328" y="440" width="86" height="28" rx="5" fill="#ffffff" stroke="#dee2e6"/><text x="371.0" y="458" font-size="12" fill="#1d2125" font-weight="normal" text-anchor="middle">Data table</text>
+</svg>

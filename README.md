@@ -12,31 +12,68 @@ graphing work (shift a supply curve, sketch a derivative, build a skewed distrib
 linear programme) and grades it mathematically. Nothing the browser computes is trusted: the server normalises the
 response and runs the grading itself.
 
-> **Status:** 0.1.0 (alpha). The server side is complete; the interactive canvas, backup and restore, tests and
-> screenshots follow in the next releases. See the roadmap below.
+> **Status:** 0.5.0 (beta). All five interaction modes and grading methods, backup and restore, the interactive graph
+> and the PHPUnit and Behat tests are complete. Please report problems in the issue tracker before using it for exams.
+
+## Screenshots
+
+Review of a points and vectors question: each element is coloured by its result and numbered to match its feedback,
+with the answer key's tolerance circles and target vector shown.
+
+![Points and vectors question in review](docs/screenshots/points-review.svg)
+
+Curve manipulation: drag the curve or its handle, use the sliders or type exact values. Locked parameters cannot be
+changed.
+
+![Curve manipulation question](docs/screenshots/curve.svg)
+
+Bars mode draws histograms, box plots and pie charts.
+
+![Histogram, box plot and pie chart](docs/screenshots/bars.svg)
+
+Region shading with solid and dashed boundaries.
+
+![Region and inequality shading question](docs/screenshots/region.svg)
+
+The editing form previews the graph, the answer key and its tolerance band as you type.
+
+![Editing form with live preview](docs/screenshots/editing-form.svg)
 
 ## Features
 
-- **Five interaction modes:** points and vectors, curve manipulation with parameter sliders, freehand sketch, bars and
-  distributions, region and inequality shading with solid or dashed boundaries.
+- **Five interaction modes:** points, vectors, segments and rays (any mix of tools per question), curve manipulation
+  with parameter sliders, freehand sketch, bars, box plots and pie charts, region and inequality shading with solid or
+  dashed boundaries.
 - **Five grading methods:**
-  - *Coordinate and vector tolerance:* distance with linear partial credit between an inner tolerance and a limit;
-    vectors by length, angle and (optionally) tail position; penalty for extra elements.
+  - *Coordinate and vector tolerance:* distance with linear partial credit between an inner tolerance and a limit,
+    measured as a straight-line distance or per axis in grid steps (so x and y can have different units); vectors by
+    length, angle and (optionally) tail position; segments by both ends in either order; rays by origin and direction;
+    penalty for extra elements.
   - *Curve comparison:* RMSE over sampled x values, log-spaced on logarithmic axes, with a coverage requirement for
     sketches and piecewise targets ("2x + 3 on [-2, 4]").
   - *Qualitative rules:* `shift right 2`, `increasing on [0, 5]`, `maximum at 3`, `root at -1`, `yintercept > 0`,
     `value at 2 = 5`, `slope on [0, 4] < 0`, `asymptote y = 0 right`, `param a > 0`.
-  - *Bars and statistics:* bar heights, or mean, median, mode, variance, standard deviation, skewness, total and range
-    of the distribution the bars describe.
+  - *Bars and statistics:* bar heights, pie shares or box plot values, or mean, median, quartiles, interquartile range,
+    mode, variance, standard deviation, skewness, total and range of the distribution the bars or box plot describe.
   - *Region overlap:* intersection over union of the shaded area, plus a check that every linear boundary is drawn in
     the right place and style (dashed for `<`, solid for `<=`).
 - **Answer key in plain text** with weights and a feedback callout per element.
 - **Random variables** per variant (`{a}` and `{=2*a}` in the question text, bare names in definitions).
 - **Reference layers:** fixed functions, vertical asymptotes and data points.
-- **Axes:** expression bounds such as `-2*pi`, linear, logarithmic and multiples-of-pi scales, minor grid lines,
-  snapping to the grid, half steps or free.
+- **Axes:** expression bounds such as `-2*pi`, linear, logarithmic and multiples-of-pi scales, minor grid lines, a
+  polar grid for points mode, snapping to the grid, half steps or free.
 - **Guardrails:** locked curve parameters, maximum number of elements and boundaries, all enforced on the server.
 - **Safe maths:** a recursive-descent expression parser with a fixed function list; no `eval()`.
+- **Interactive SVG graph** that resizes with the page and follows the theme's light and dark colours: drag points,
+  vector ends, curves, bars and boundary lines; draw freehand or with straight segments; erase parts of a sketch;
+  undo, redo and reset.
+- **Keyboard and screen reader support:** arrow keys move the selected element or a crosshair (Shift for small steps),
+  Enter places an element, Space switches a boundary between solid and dashed, Delete removes, Escape cancels and
+  Ctrl+Z undoes. Changes are announced, and a data table lists every value for exact typing.
+- **Review overlay:** elements coloured by result, numbered markers that match the feedback callouts, and the answer
+  key (tolerance circles, target curves with their band, target bars and regions) when the right answer is shown.
+- **Live preview in the editing form:** shows the axes, reference layers, starting graph and answer key as you type;
+  click or drag on it to add answer key points, vectors and bar heights.
 - Moodle XML import and export, combined feedback, hints and interactive behaviour.
 
 ## Use cases
@@ -77,17 +114,14 @@ and exported by the question engine (privacy null provider). It has no web servi
 
 ## Known limitations
 
-- The interactive canvas (student and authoring views) is not included in 0.1.0 yet.
-- Box plots and pie charts from the specification are not part of bar mode yet.
+- The Moodle app is not supported: the question needs the full canvas, so the app shows its standard message for
+  question types it cannot display. Attempts work in the browser.
 - Region boundaries are straight lines; curved boundaries are graded on the shaded area only.
 
 ## Roadmap
 
-- Backup and restore, styles for light and dark mode.
-- Interactive SVG canvas with keyboard control, undo and redo, the synced data table and the review overlay.
-- Visual answer key authoring on the preview canvas.
-- PHPUnit and Behat tests, screenshots, first beta.
-- Box plots, pie charts and curved region boundaries.
+- Stable release after feedback from the beta.
+- Curved region boundaries.
 
 ## Contributing
 
