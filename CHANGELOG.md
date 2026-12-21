@@ -2,6 +2,21 @@
 
 All notable changes to Graph plot are listed here.
 
+## 0.3.0
+
+Interactive graph.
+
+- SVG graph for all five modes, drawn in the browser with the same expression grammar as the server: points and
+  vectors, curves moved by dragging, sliders or number fields, freehand and straight-line sketches with an eraser,
+  draggable bars, and boundary lines with shading.
+- Snapping to grid lines or half steps, logarithmic and multiples-of-pi axes, a coordinate read-out next to the
+  pointer, and limits that match the server (elements, boundaries, strokes).
+- Keyboard control with a crosshair, Shift for small steps, undo and redo (Ctrl+Z, Ctrl+Y), reset, and announcements
+  for screen readers. A data table, shown or hidden from the toolbar, lists every value and accepts typed values.
+- Review overlay with the result of each element, numbered markers that match the feedback, and the answer key.
+- Live preview in the editing form, with click and drag to fill in answer key points, vectors and bar heights. Grading
+  methods that do not fit the interaction mode can no longer be chosen.
+
 ## 0.2.0
 
 Backup, restore and styles.

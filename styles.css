@@ -45,7 +45,7 @@
     max-width: 480px;
 }
 
-.qtype_graphplot-canvas svg {
+.qtype_graphplot-canvas > svg {
     display: block;
     width: 100%;
     height: 100%;
@@ -94,6 +94,19 @@
 
 .qtype_graphplot-reference-dashed {
     stroke-dasharray: 6 4;
+}
+
+.qtype_graphplot-reference-solid {
+    stroke-dasharray: none;
+}
+
+.qtype_graphplot-reference-dotted {
+    stroke-dasharray: 1 5;
+    stroke-linecap: round;
+}
+
+.qtype_graphplot-reference-point {
+    fill: var(--qtype_graphplot-reference);
 }
 
 .qtype_graphplot-reference-label {
@@ -164,11 +177,58 @@
     stroke-width: 3;
 }
 
-.qtype_graphplot-dragging {
-    cursor: grabbing;
+.qtype_graphplot-selected-line {
+    stroke-width: 4;
+}
+
+/* Elements that are not finished yet, the eraser and the pointer read-out. */
+.qtype_graphplot-pending {
+    fill: none;
+    stroke: var(--qtype_graphplot-student);
+    stroke-width: 2;
+    stroke-dasharray: 3 4;
+}
+
+.qtype_graphplot-pending-point {
+    fill: var(--qtype_graphplot-student);
+    fill-opacity: .6;
+}
+
+.qtype_graphplot-erase {
+    fill: var(--qtype_graphplot-incorrect);
+    fill-opacity: .15;
+}
+
+.qtype_graphplot-cursor {
+    fill: none;
+    stroke: var(--qtype_graphplot-ink);
+    stroke-width: 1;
+    stroke-dasharray: 4 3;
+}
+
+.qtype_graphplot-cursor,
+.qtype_graphplot-tooltip,
+.qtype_graphplot-tooltip-text {
+    pointer-events: none;
+}
+
+.qtype_graphplot-tooltip {
+    fill: var(--qtype_graphplot-ink);
+    fill-opacity: .85;
+}
+
+.qtype_graphplot-tooltip-text {
+    fill: var(--bs-body-bg, Canvas);
+    font-size: 12px;
+    text-anchor: middle;
+    dominant-baseline: central;
 }
 
 /* Review overlay. */
+.qtype_graphplot-readonly .qtype_graphplot-canvas {
+    touch-action: auto;
+}
+
 .qtype_graphplot-readonly .qtype_graphplot-point,
 .qtype_graphplot-readonly .qtype_graphplot-handle,
 .qtype_graphplot-readonly .qtype_graphplot-bar {
@@ -202,6 +262,25 @@
     fill: var(--qtype_graphplot-incorrect);
 }
 
+.qtype_graphplot-arrowhead.qtype_graphplot-is-correct,
+.qtype_graphplot-region-fill.qtype_graphplot-is-correct {
+    fill: var(--qtype_graphplot-correct);
+}
+
+.qtype_graphplot-arrowhead.qtype_graphplot-is-partial,
+.qtype_graphplot-region-fill.qtype_graphplot-is-partial {
+    fill: var(--qtype_graphplot-partial);
+}
+
+.qtype_graphplot-arrowhead.qtype_graphplot-is-incorrect,
+.qtype_graphplot-region-fill.qtype_graphplot-is-incorrect {
+    fill: var(--qtype_graphplot-incorrect);
+}
+
+.qtype_graphplot-region-fill[class*="qtype_graphplot-is-"] {
+    stroke: none;
+}
+
 .qtype_graphplot-target {
     fill: none;
     stroke: var(--qtype_graphplot-key);
@@ -214,6 +293,24 @@
 .qtype_graphplot-target-region {
     fill: var(--qtype_graphplot-key);
     fill-opacity: .2;
+}
+
+.qtype_graphplot-target-area {
+    stroke: none;
+}
+
+.qtype_graphplot-target-solid {
+    stroke-dasharray: none;
+}
+
+.qtype_graphplot-target-band {
+    fill: var(--qtype_graphplot-key);
+    fill-opacity: .12;
+}
+
+.qtype_graphplot-key-handle {
+    fill: transparent;
+    cursor: grab;
 }
 
 .qtype_graphplot-marker circle {
@@ -261,8 +358,17 @@
     max-width: 7rem;
 }
 
-.qtype_graphplot-controls input[type="range"] {
-    width: 100%;
+.qtype_graphplot-table input.qtype_graphplot-wide {
+    width: 22rem;
+    max-width: 100%;
+}
+
+.qtype_graphplot-param input[type="text"] {
+    width: 6rem;
+}
+
+.qtype_graphplot-param input[type="range"] {
+    flex: 1 1 10rem;
     max-width: 320px;
 }
 

@@ -307,7 +307,7 @@ class qtype_graphplot_edit_form extends question_edit_form {
         $this->add_interactive_settings();
 
         global $PAGE;
-        $PAGE->requires->js_call_amd('qtype_graphplot/author_plot', 'init', []);
+        $PAGE->requires->js_call_amd('qtype_graphplot/author_plot', 'init', [graph::MODE_METHODS, graph::METHOD_TARGETS]);
     }
 
     #[\Override]

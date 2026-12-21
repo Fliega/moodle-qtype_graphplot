@@ -178,7 +178,9 @@ final class expression_parser {
                 $i++;
                 continue;
             }
-            throw new expression_exception('errorexprchar', $ch);
+            // Report the whole character, which may take several bytes.
+            preg_match('/\G./su', $source, $m, 0, $i);
+            throw new expression_exception('errorexprchar', $m[0] ?? $ch);
         }
         return $tokens;
     }

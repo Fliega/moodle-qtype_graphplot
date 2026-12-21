@@ -37,6 +37,16 @@ response and runs the grading itself.
   snapping to the grid, half steps or free.
 - **Guardrails:** locked curve parameters, maximum number of elements and boundaries, all enforced on the server.
 - **Safe maths:** a recursive-descent expression parser with a fixed function list; no `eval()`.
+- **Interactive SVG graph** that resizes with the page and follows the theme's light and dark colours: drag points,
+  vector ends, curves, bars and boundary lines; draw freehand or with straight segments; erase parts of a sketch;
+  undo, redo and reset.
+- **Keyboard and screen reader support:** arrow keys move the selected element or a crosshair (Shift for small steps),
+  Enter places an element, Space switches a boundary between solid and dashed, Delete removes, Escape cancels and
+  Ctrl+Z undoes. Changes are announced, and a data table lists every value for exact typing.
+- **Review overlay:** elements coloured by result, numbered markers that match the feedback callouts, and the answer
+  key (tolerance circles, target curves with their band, target bars and regions) when the right answer is shown.
+- **Live preview in the editing form:** shows the axes, reference layers, starting graph and answer key as you type;
+  click or drag on it to add answer key points, vectors and bar heights.
 - Moodle XML import and export, combined feedback, hints and interactive behaviour.
 
 ## Use cases
@@ -77,7 +87,6 @@ and exported by the question engine (privacy null provider). It has no web servi
 
 ## Known limitations
 
-- The interactive canvas (student and authoring views) is not included in 0.2.0 yet.
 - The Moodle app is not supported: the question needs the full canvas, so the app shows its standard message for
   question types it cannot display. Attempts work in the browser.
 - Box plots and pie charts from the specification are not part of bar mode yet.
@@ -85,8 +94,6 @@ and exported by the question engine (privacy null provider). It has no web servi
 
 ## Roadmap
 
-- Interactive SVG canvas with keyboard control, undo and redo, the synced data table and the review overlay.
-- Visual answer key authoring on the preview canvas.
 - PHPUnit and Behat tests, screenshots, first beta.
 - Box plots, pie charts and curved region boundaries.
 
