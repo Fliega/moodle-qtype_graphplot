@@ -2,6 +2,16 @@
 
 All notable changes to Graph plot are listed here.
 
+## Unreleased
+
+Tests.
+
+- PHPUnit tests for the expression and definition parsers, every grader, the graph normalisation, random variables,
+  the form mapping and validation, the question and question type (save, load, delete, Moodle XML round trip),
+  rendering through the question engine, the templates, the schema repair and the privacy provider.
+- A test helper with one question per interaction mode, used by the question generator and Behat.
+- Behat scenarios for creating, editing and previewing questions, answering through the data table.
+
 ## 0.3.0
 
 Interactive graph.

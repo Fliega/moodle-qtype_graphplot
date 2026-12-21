@@ -1,0 +1,149 @@
+<?php
+// This file is part of Moodle - https://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+
+namespace qtype_graphplot\local;
+
+defined('MOODLE_INTERNAL') || die();
+
+global $CFG;
+require_once($CFG->dirroot . '/question/engine/tests/helpers.php');
+
+#[\PHPUnit\Framework\Attributes\CoversClass(form_mapper::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(validator::class)]
+/**
+ * Tests for packing and validating the editing form data.
+ *
+ * @package    qtype_graphplot
+ * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @author     Fliega
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @covers     \qtype_graphplot\local\form_mapper
+ * @covers     \qtype_graphplot\local\validator
+ */
+final class form_test extends \advanced_testcase {
+    /**
+     * Form data of a test question.
+     *
+     * @param string $which test question name
+     * @return \stdClass
+     */
+    protected function form(string $which): \stdClass {
+        return \test_question_maker::get_question_form_data('graphplot', $which);
+    }
+
+    /**
+     * All test questions are valid and survive pack then unpack.
+     */
+    public function test_round_trip_and_valid(): void {
+        $this->resetAfterTest();
+        foreach (['points', 'curve', 'rules', 'sketch', 'bars', 'region'] as $which) {
+            $form = $this->form($which);
+            $this->assertSame([], validator::validate($form), $which);
+
+            $packed = form_mapper::pack($form);
+            $options = (object)[
+                'plotmode' => $packed['plotmode'],
+                'gradingmethod' => $packed['gradingmethod'],
+                'axisconfig' => json_encode($packed['axisconfig']),
+                'initialstate' => json_encode($packed['initialstate']),
+                'gradingconfig' => json_encode($packed['gradingconfig']),
+                'targets' => $packed['targets'],
+                'vars' => $packed['vars'],
+            ];
+            $data = form_mapper::unpack($options);
+            $this->assertSame($form->plotmode, $data['plotmode'], $which);
+            $this->assertSame($form->gradingmethod, $data['gradingmethod'], $which);
+            $this->assertSame($form->targetdef, $data['targetdef'], $which);
+            $this->assertSame($form->targettype, $data['targettype'], $which);
+            $this->assertSame($form->xmax, $data['xmax'], $which);
+            $this->assertEquals(form_mapper::pack((object)array_merge((array)$form, $data)), $packed, $which);
+        }
+    }
+
+    /**
+     * Blank tolerances get defaults for the graph, an inner tolerance above the outer one is raised.
+     */
+    public function test_pack_defaults(): void {
+        $this->resetAfterTest();
+        $form = (object)[
+            'plotmode' => 'points', 'gradingmethod' => 'curve_sample', 'xstep' => '2', 'ystep' => '2',
+            'targettype' => ['point', 'point', 'vector'], 'targetdef' => ['(1, 1)', ' ', '(0, 0) -> (1, 1)'],
+            'targettol' => ['', '', '3'], 'targetouter' => ['', '', '1'], 'targetweight' => ['', '', '2'],
+            'varname' => ['a', ''], 'varmin' => ['1'], 'varmax' => ['3'], 'varstep' => ['0'],
+        ];
+        $packed = form_mapper::pack($form);
+        $this->assertSame('coordinate', $packed['gradingmethod'], 'Unknown method falls back to the mode default');
+        $this->assertCount(2, $packed['targets']);
+        $this->assertEquals(0.5, $packed['targets'][0]->tolerance);
+        $this->assertSame('{"def":"(1, 1)","outer":2}', $packed['targets'][0]->targetdata);
+        $this->assertSame('{"def":"(0, 0) -> (1, 1)","outer":3}', $packed['targets'][1]->targetdata);
+        $this->assertEquals(2.0, $packed['targets'][1]->weight);
+        $this->assertEquals([(object)['varname' => 'a', 'minval' => 1.0, 'maxval' => 3.0, 'step' => 1.0]], $packed['vars']);
+        $this->assertNull(form_mapper::optional_number(' '));
+        $this->assertSame('0.25', form_mapper::trim_number('0.2500000000'));
+    }
+
+    /**
+     * Problems in the form data and the field they are reported on.
+     *
+     * @return array[]
+     */
+    public static function errors_provider(): array {
+        return [
+            'method of another mode' => ['points', ['gradingmethod' => 'region'], 'gradingmethod'],
+            'empty range' => ['points', ['xmax' => '-5'], 'xmax'],
+            'bad axis expression' => ['points', ['ymin' => '2 +'], 'ymin'],
+            'log axis below zero' => ['points', ['xscale' => 'log'], 'xmin'],
+            'broken layer' => ['sketch', ['layers' => 'sin x'], 'layers'],
+            'reserved variable' => ['points', ['varname' => ['pi']], 'varname[0]'],
+            'wrong target type' => ['points', ['targettype' => ['equation', 'vector']], 'targetdef[0]'],
+            'broken target' => ['points', ['targetdef' => ['(1, 2', '(0, 0) -> (2, 3)']], 'targetdef[0]'],
+            'no targets' => ['bars', ['targetdef' => ['', '', '', '']], 'targetdef[0]'],
+            'negative tolerance' => ['points', ['targettol' => ['-1', '0.25']], 'targettol[0]'],
+            'no bars' => ['bars', ['barlabels' => ''], 'barlabels'],
+            'duplicate parameter' => ['curve', ['paramname' => ['h', 'h']], 'paramname[1]'],
+            'unknown rule parameter' => ['rules', ['targetdef' => ['shift right', 'minimum at 2', 'param q < 0']], 'targetdef[2]'],
+        ];
+    }
+
+    /**
+     * Invalid form data is reported on the right field.
+     *
+     * @dataProvider errors_provider
+     * @param string $which test question to start from
+     * @param array $changes field changes
+     * @param string $field the field that must have an error
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('errors_provider')]
+    public function test_errors(string $which, array $changes, string $field): void {
+        $this->resetAfterTest();
+        $form = (object)array_merge((array)$this->form($which), $changes);
+        $errors = validator::validate($form);
+        $this->assertArrayHasKey($field, $errors, json_encode($errors));
+    }
+
+    /**
+     * Variable and parameter names.
+     */
+    public function test_valid_name(): void {
+        $this->assertTrue(validator::valid_name('a1'));
+        $this->assertTrue(validator::valid_name('slope_2'));
+        $this->assertFalse(validator::valid_name('x'));
+        $this->assertFalse(validator::valid_name('sin'));
+        $this->assertFalse(validator::valid_name('1a'));
+        $this->assertFalse(validator::valid_name(str_repeat('a', 33)));
+    }
+}

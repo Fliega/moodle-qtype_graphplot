@@ -12,8 +12,8 @@ graphing work (shift a supply curve, sketch a derivative, build a skewed distrib
 linear programme) and grades it mathematically. Nothing the browser computes is trusted: the server normalises the
 response and runs the grading itself.
 
-> **Status:** 0.2.0 (alpha). The server side, backup and restore, and styles are complete; the interactive canvas,
-> tests and screenshots follow in the next releases. See the roadmap below.
+> **Status:** 0.3.0 (alpha). The server side, backup and restore, styles, the interactive graph and the PHPUnit and
+> Behat tests are complete; screenshots and the first beta follow. See the roadmap below.
 
 ## Features
 
@@ -94,7 +94,7 @@ and exported by the question engine (privacy null provider). It has no web servi
 
 ## Roadmap
 
-- PHPUnit and Behat tests, screenshots, first beta.
+- Screenshots, first beta.
 - Box plots, pie charts and curved region boundaries.
 
 ## Contributing
