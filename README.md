@@ -12,8 +12,32 @@ graphing work (shift a supply curve, sketch a derivative, build a skewed distrib
 linear programme) and grades it mathematically. Nothing the browser computes is trusted: the server normalises the
 response and runs the grading itself.
 
-> **Status:** 0.3.0 (alpha). The server side, backup and restore, styles, the interactive graph and the PHPUnit and
-> Behat tests are complete; screenshots and the first beta follow. See the roadmap below.
+> **Status:** 0.5.0 (beta). All five interaction modes and grading methods, backup and restore, the interactive graph
+> and the PHPUnit and Behat tests are complete. Please report problems in the issue tracker before using it for exams.
+
+## Screenshots
+
+Review of a points and vectors question: each element is coloured by its result and numbered to match its feedback,
+with the answer key's tolerance circles and target vector shown.
+
+![Points and vectors question in review](docs/screenshots/points-review.svg)
+
+Curve manipulation: drag the curve or its handle, use the sliders or type exact values. Locked parameters cannot be
+changed.
+
+![Curve manipulation question](docs/screenshots/curve.svg)
+
+Bars mode draws histograms, box plots and pie charts.
+
+![Histogram, box plot and pie chart](docs/screenshots/bars.svg)
+
+Region shading with solid and dashed boundaries.
+
+![Region and inequality shading question](docs/screenshots/region.svg)
+
+The editing form previews the graph, the answer key and its tolerance band as you type.
+
+![Editing form with live preview](docs/screenshots/editing-form.svg)
 
 ## Features
 
@@ -96,7 +120,7 @@ and exported by the question engine (privacy null provider). It has no web servi
 
 ## Roadmap
 
-- Screenshots, first beta.
+- Stable release after feedback from the beta.
 - Curved region boundaries.
 
 ## Contributing

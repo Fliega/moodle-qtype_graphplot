@@ -2,7 +2,7 @@
 
 Notes for developers and site administrators moving between versions of Graph plot.
 
-## Unreleased
+## 0.5.0-beta
 
 - No database changes. Settings are kept in the existing JSON option columns.
 - `pointtools` is now a comma-separated list of `point`, `vector`, `segment` and `ray`. The earlier values `points`,

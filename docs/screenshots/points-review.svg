@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="490" viewBox="0 0 880 490" font-family="-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+<rect width="880" height="490" fill="#f8f9fa"/>
+<rect x="16" y="16" width="848" height="458" rx="8" fill="#ffffff" stroke="#dee2e6"/>
+<text x="36" y="48" font-size="15" fill="#1d2125" font-weight="600" text-anchor="start">Question 3 · Points and vectors</text>
+<text x="36" y="72" font-size="13" fill="#1d2125" font-weight="normal" text-anchor="start">Plot A (2, 3) and B (-3, -1), then draw the force F = (3, -2) from the origin.</text>
+<clipPath id="plot1"><rect x="36" y="96" width="440" height="330" rx="6"/></clipPath>
+<rect x="36" y="96" width="440" height="330" rx="6" fill="#ffffff" stroke="#dee2e6"/>
+<line x1="36.0" y1="96" x2="36.0" y2="426" stroke="#dee2e6" opacity=".8"/>
+<line x1="80.0" y1="96" x2="80.0" y2="426" stroke="#dee2e6" opacity=".8"/>
+<line x1="124.0" y1="96" x2="124.0" y2="426" stroke="#dee2e6" opacity=".8"/>
+<line x1="168.0" y1="96" x2="168.0" y2="426" stroke="#dee2e6" opacity=".8"/>
+<line x1="212.0" y1="96" x2="212.0" y2="426" stroke="#dee2e6" opacity=".8"/>
+<line x1="256.0" y1="96" x2="256.0" y2="426" stroke="#dee2e6" opacity=".8"/>
+<line x1="300.0" y1="96" x2="300.0" y2="426" stroke="#dee2e6" opacity=".8"/>
+<line x1="344.0" y1="96" x2="344.0" y2="426" stroke="#dee2e6" opacity=".8"/>
+<line x1="388.0" y1="96" x2="388.0" y2="426" stroke="#dee2e6" opacity=".8"/>
+<line x1="432.0" y1="96" x2="432.0" y2="426" stroke="#dee2e6" opacity=".8"/>
+<line x1="476.0" y1="96" x2="476.0" y2="426" stroke="#dee2e6" opacity=".8"/>
+<line x1="36" y1="426.0" x2="476" y2="426.0" stroke="#dee2e6" opacity=".8"/>
+<line x1="36" y1="384.8" x2="476" y2="384.8" stroke="#dee2e6" opacity=".8"/>
+<line x1="36" y1="343.5" x2="476" y2="343.5" stroke="#dee2e6" opacity=".8"/>
+<line x1="36" y1="302.2" x2="476" y2="302.2" stroke="#dee2e6" opacity=".8"/>
+<line x1="36" y1="261.0" x2="476" y2="261.0" stroke="#dee2e6" opacity=".8"/>
+<line x1="36" y1="219.8" x2="476" y2="219.8" stroke="#dee2e6" opacity=".8"/>
+<line x1="36" y1="178.5" x2="476" y2="178.5" stroke="#dee2e6" opacity=".8"/>
+<line x1="36" y1="137.2" x2="476" y2="137.2" stroke="#dee2e6" opacity=".8"/>
+<line x1="36" y1="96.0" x2="476" y2="96.0" stroke="#dee2e6" opacity=".8"/>
+<line x1="36" y1="261.0" x2="476" y2="261.0" stroke="#1d2125" stroke-width="1.5"/>
+<line x1="256.0" y1="96" x2="256.0" y2="426" stroke="#1d2125" stroke-width="1.5"/>
+<text x="80.0" y="275.0" font-size="10" fill="#6a737b" text-anchor="middle">-4</text>
+<text x="124.0" y="275.0" font-size="10" fill="#6a737b" text-anchor="middle">-3</text>
+<text x="168.0" y="275.0" font-size="10" fill="#6a737b" text-anchor="middle">-2</text>
+<text x="212.0" y="275.0" font-size="10" fill="#6a737b" text-anchor="middle">-1</text>
+<text x="300.0" y="275.0" font-size="10" fill="#6a737b" text-anchor="middle">1</text>
+<text x="344.0" y="275.0" font-size="10" fill="#6a737b" text-anchor="middle">2</text>
+<text x="388.0" y="275.0" font-size="10" fill="#6a737b" text-anchor="middle">3</text>
+<text x="432.0" y="275.0" font-size="10" fill="#6a737b" text-anchor="middle">4</text>
+<text x="476.0" y="275.0" font-size="10" fill="#6a737b" text-anchor="middle">5</text>
+<text x="251.0" y="387.8" font-size="10" fill="#6a737b" text-anchor="end">-3</text>
+<text x="251.0" y="346.5" font-size="10" fill="#6a737b" text-anchor="end">-2</text>
+<text x="251.0" y="305.2" font-size="10" fill="#6a737b" text-anchor="end">-1</text>
+<text x="251.0" y="222.8" font-size="10" fill="#6a737b" text-anchor="end">1</text>
+<text x="251.0" y="181.5" font-size="10" fill="#6a737b" text-anchor="end">2</text>
+<text x="251.0" y="140.2" font-size="10" fill="#6a737b" text-anchor="end">3</text>
+<text x="251.0" y="99.0" font-size="10" fill="#6a737b" text-anchor="end">4</text>
+<circle cx="344.0" cy="137.25" r="13.2" fill="#008196" fill-opacity=".12" stroke="#008196" stroke-dasharray="4 3"/>
+<circle cx="124.0" cy="302.25" r="13.2" fill="#008196" fill-opacity=".12" stroke="#008196" stroke-dasharray="4 3"/>
+<line x1="256.0" y1="261.0" x2="388.0" y2="343.5" stroke="#008196" stroke-width="2" stroke-dasharray="6 4"/><polygon points="388.0,343.5 377.1,341.8 381.7,334.5" fill="#008196"/>
+<circle cx="344.0" cy="137.2" r="6" fill="#357a32" stroke="#ffffff" stroke-width="2"/>
+<circle cx="141.6" cy="314.6" r="6" fill="#f0ad4e" stroke="#ffffff" stroke-width="2"/>
+<line x1="256.0" y1="261.0" x2="410.0" y2="302.2" stroke="#ca3120" stroke-width="3"/><polygon points="410.0,302.2 399.1,303.8 401.3,295.5" fill="#ca3120"/>
+<circle cx="360.0" cy="123.2" r="9" fill="#357a32"/><text x="360.0" y="127.2" font-size="11" font-weight="bold" fill="#ffffff" text-anchor="middle">1</text>
+<circle cx="125.6" cy="300.6" r="9" fill="#f0ad4e"/><text x="125.6" y="304.6" font-size="11" font-weight="bold" fill="#ffffff" text-anchor="middle">2</text>
+<circle cx="424.0" cy="290.2" r="9" fill="#ca3120"/><text x="424.0" y="294.2" font-size="11" font-weight="bold" fill="#ffffff" text-anchor="middle">3</text>
+<text x="500" y="112" font-size="13" fill="#1d2125" font-weight="600" text-anchor="start">Review</text>
+<rect x="500" y="124" width="340" height="34" rx="5" fill="#ffffff" stroke="#357a32"/><rect x="500" y="124" width="4" height="34" fill="#357a32"/><circle cx="522.0" cy="141.0" r="9" fill="#357a32"/><text x="522.0" y="145.0" font-size="11" font-weight="bold" fill="#ffffff" text-anchor="middle">1</text><text x="540" y="145" font-size="12" fill="#1d2125" font-weight="normal" text-anchor="start">A (2, 3): inside the tolerance.</text>
+<rect x="500" y="166" width="340" height="34" rx="5" fill="#ffffff" stroke="#f0ad4e"/><rect x="500" y="166" width="4" height="34" fill="#f0ad4e"/><circle cx="522.0" cy="183.0" r="9" fill="#f0ad4e"/><text x="522.0" y="187.0" font-size="11" font-weight="bold" fill="#ffffff" text-anchor="middle">2</text><text x="540" y="187" font-size="12" fill="#1d2125" font-weight="normal" text-anchor="start">B is 0.5 units away: partial credit.</text>
+<rect x="500" y="208" width="340" height="34" rx="5" fill="#ffffff" stroke="#ca3120"/><rect x="500" y="208" width="4" height="34" fill="#ca3120"/><circle cx="522.0" cy="225.0" r="9" fill="#ca3120"/><text x="522.0" y="229.0" font-size="11" font-weight="bold" fill="#ffffff" text-anchor="middle">3</text><text x="540" y="229" font-size="12" fill="#1d2125" font-weight="normal" text-anchor="start">Force F: right length, angle 23° off.</text>
+<text x="500" y="268" font-size="13" fill="#1d2125" font-weight="600" text-anchor="start">Right answer</text>
+<circle cx="512" cy="288" r="7" fill="#008196" fill-opacity=".12" stroke="#008196" stroke-dasharray="4 3"/>
+<text x="528" y="292" font-size="12" fill="#6a737b" font-weight="normal" text-anchor="start">Tolerance circles and target vector</text>
+<rect x="500" y="314" width="340" height="44" rx="5" fill="#fbe9e7" stroke="#ca3120" stroke-opacity=".4"/>
+<text x="514" y="334" font-size="13" fill="#ca3120" font-weight="600" text-anchor="start">Partially correct</text>
+<text x="514" y="350" font-size="12" fill="#1d2125" font-weight="normal" text-anchor="start">Mark 0.62 out of 1.00</text>
+<rect x="36" y="440" width="51" height="28" rx="5" fill="#ffffff" stroke="#dee2e6"/><text x="61.5" y="458" font-size="12" fill="#1d2125" font-weight="normal" text-anchor="middle">Point</text><rect x="93" y="440" width="58" height="28" rx="5" fill="#0f6cbf" stroke="#0f6cbf"/><text x="122.0" y="458" font-size="12" fill="#ffffff" font-weight="normal" text-anchor="middle">Vector</text><rect x="157" y="440" width="44" height="28" rx="5" fill="#ffffff" stroke="#dee2e6"/><text x="179.0" y="458" font-size="12" fill="#1d2125" font-weight="normal" text-anchor="middle">Undo</text><rect x="207" y="440" width="44" height="28" rx="5" fill="#ffffff" stroke="#dee2e6"/><text x="229.0" y="458" font-size="12" fill="#1d2125" font-weight="normal" text-anchor="middle">Redo</text><rect x="257" y="440" width="51" height="28" rx="5" fill="#ffffff" stroke="#dee2e6"/><text x="282.5" y="458" font-size="12" fill="#1d2125" font-weight="normal" text-anchor="middle">Reset</text><rect x="314" y="440" width="86" height="28" rx="5" fill="#ffffff" stroke="#dee2e6"/><text x="357.0" y="458" font-size="12" fill="#1d2125" font-weight="normal" text-anchor="middle">Data table</text>
+</svg>

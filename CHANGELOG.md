@@ -2,7 +2,15 @@
 
 All notable changes to Graph plot are listed here.
 
-## Unreleased
+## 0.5.0-beta
+
+First beta. The feature set matches the specification; from here on changes to the response format and the answer key
+syntax come with an upgrade path.
+
+Documentation.
+
+- README screenshots of every interaction mode, the review overlay and the editing form.
+- Release notes and upgrade notes cover everything since 0.1.0.
 
 Segments, rays, polar grids, box plots and pie charts.
 
