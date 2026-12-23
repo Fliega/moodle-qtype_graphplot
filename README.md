@@ -89,7 +89,7 @@ cannot be changed.
 | Moodle | 4.5 LTS to 5.3 LTS |
 | PHP | 8.1 or later, as required by the Moodle release |
 | Databases | PostgreSQL and MariaDB (tested) |
-| Release | 0.5.1-beta (beta) |
+| Release | 0.5.2-beta (beta) |
 | Dependencies | None. No external services, CDNs or additional PHP extensions are needed. |
 
 ## Installation
@@ -147,9 +147,9 @@ Typical uses are:
 
 - The question type adds no capabilities and no web services. The question bank capabilities of Moodle apply.
 - Expressions are evaluated by a recursive-descent parser with a fixed list of functions. `eval()` is not used.
-- Answers are stored and exported by the Moodle question engine. The plugin has no tables with personal data and
-  implements the null privacy provider. Moodle keeps the default mark and penalty an author last used as user
-  preferences, which this provider does not export.
+- Answers are stored and exported by the Moodle question engine. The plugin has no tables with personal data.
+  Moodle keeps the default mark and penalty an author last used as user preferences; the privacy provider declares and
+  exports them.
 
 ## Backup and restore
 

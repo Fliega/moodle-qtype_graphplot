@@ -2,6 +2,11 @@
 
 All notable changes to Graph plot are listed here.
 
+## 0.5.2-beta
+
+- Privacy: the default mark and the penalty an author last used are declared in the privacy registry and included in
+  data exports. Before, the plugin stated that it stores no personal data.
+
 ## 0.5.1-beta
 
 Security: parts of the answer key could be seen before the right answer was released.
