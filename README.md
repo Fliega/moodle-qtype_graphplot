@@ -1,135 +1,187 @@
 # Graph plot question type for Moodle
 
-Interactive graph questions with server-side grading: students plot points and vectors, reshape or sketch curves,
-shape bar charts or shade regions, and Moodle marks the result against an answer key with tolerances.
+A question type for interactive graph questions: students plot points and vectors, reshape or sketch curves, build charts
+or shade regions, and Moodle marks the result on the server against an answer key with tolerances.
 
-[![Moodle 4.5 to 5.3](https://img.shields.io/badge/Moodle-4.5%20to%205.3-f98012)](https://moodle.org)
-[![CI](https://github.com/Fliega/moodle-qtype_graphplot/actions/workflows/ci.yml/badge.svg)](https://github.com/Fliega/moodle-qtype_graphplot/actions/workflows/ci.yml)
-[![License: GPL v3+](https://img.shields.io/badge/License-GPL%20v3%2B-blue.svg)](LICENSE)
+[![CI](https://github.com/Fliega/moodle-qtype_graphplot/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Fliega/moodle-qtype_graphplot/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/Fliega/moodle-qtype_graphplot?include_prereleases&label=release)](https://github.com/Fliega/moodle-qtype_graphplot/releases)
+![Moodle 4.5 to 5.3](https://img.shields.io/badge/Moodle-4.5%20to%205.3-f98012)
+[![License: GPL v3 or later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)](LICENSE)
 
-Most graph questions in Moodle end up as an image plus a multiple choice. Graph plot lets students do the actual
-graphing work (shift a supply curve, sketch a derivative, build a skewed distribution, shade the feasible region of a
-linear programme) and grades it mathematically. Nothing the browser computes is trusted: the server normalises the
-response and runs the grading itself.
+[Features](#features) · [Grading](#grading) · [Compatibility](#compatibility) · [Installation](#installation) ·
+[Changelog](CHANGELOG.md) · [Support](SUPPORT.md)
 
-> **Status:** 0.5.1 (beta). All five interaction modes and grading methods, backup and restore, the interactive graph
-> and the PHPUnit and Behat tests are complete. Please report problems in the issue tracker before using it for exams.
+![Points and vectors question in review, with coloured results, numbered markers and the answer key](docs/screenshots/points-review.svg)
 
-## Screenshots
+## Overview
 
-Review of a points and vectors question: each element is coloured by its result and numbered to match its feedback,
-with the answer key's tolerance circles and target vector shown.
+Graph questions in Moodle are often reduced to an image with multiple choice answers. With Graph plot, students do the
+graphing work itself: they shift a supply curve, sketch a derivative, build a skewed distribution or shade the feasible
+region of a linear programme.
 
-![Points and vectors question in review](docs/screenshots/points-review.svg)
+The browser provides the interactive graph, but its calculations are not trusted. The server normalises the response and
+runs the grading itself.
 
-Curve manipulation: drag the curve or its handle, use the sliders or type exact values. Locked parameters cannot be
-changed.
-
-![Curve manipulation question](docs/screenshots/curve.svg)
-
-Bars mode draws histograms, box plots and pie charts.
-
-![Histogram, box plot and pie chart](docs/screenshots/bars.svg)
-
-Region shading with solid and dashed boundaries.
-
-![Region and inequality shading question](docs/screenshots/region.svg)
-
-The editing form previews the graph, the answer key and its tolerance band as you type.
-
-![Editing form with live preview](docs/screenshots/editing-form.svg)
+> **Status:** This is a beta release. Test it on a staging site and report problems in the
+> [issue tracker](https://github.com/Fliega/moodle-qtype_graphplot/issues) before using it for exams.
 
 ## Features
 
-- **Five interaction modes:** points, vectors, segments and rays (any mix of tools per question), curve manipulation
-  with parameter sliders, freehand sketch, bars, box plots and pie charts, region and inequality shading with solid or
-  dashed boundaries.
-- **Five grading methods:**
-  - *Coordinate and vector tolerance:* distance with linear partial credit between an inner tolerance and a limit,
-    measured as a straight-line distance or per axis in grid steps (so x and y can have different units); vectors by
-    length, angle and (optionally) tail position; segments by both ends in either order; rays by origin and direction;
-    penalty for extra elements.
-  - *Curve comparison:* RMSE over sampled x values, log-spaced on logarithmic axes, with a coverage requirement for
-    sketches and piecewise targets ("2x + 3 on [-2, 4]").
-  - *Qualitative rules:* `shift right 2`, `increasing on [0, 5]`, `maximum at 3`, `root at -1`, `yintercept > 0`,
-    `value at 2 = 5`, `slope on [0, 4] < 0`, `asymptote y = 0 right`, `param a > 0`.
-  - *Bars and statistics:* bar heights, pie shares or box plot values, or mean, median, quartiles, interquartile range,
-    mode, variance, standard deviation, skewness, total and range of the distribution the bars or box plot describe.
-  - *Region overlap:* intersection over union of the shaded area, plus a check that every linear boundary is drawn in
-    the right place and style (dashed for `<`, solid for `<=`).
-- **Answer key in plain text** with weights and a feedback callout per element.
-- **Random variables** per variant (`{a}` and `{=2*a}` in the question text, bare names in definitions).
-- **Reference layers:** fixed functions, vertical asymptotes and data points.
-- **Axes:** expression bounds such as `-2*pi`, linear, logarithmic and multiples-of-pi scales, minor grid lines, a
-  polar grid for points mode, snapping to the grid, half steps or free.
-- **Guardrails:** locked curve parameters, maximum number of elements and boundaries, all enforced on the server.
-- **Safe maths:** a recursive-descent expression parser with a fixed function list; no `eval()`.
-- **Interactive SVG graph** that resizes with the page and follows the theme's light and dark colours: drag points,
-  vector ends, curves, bars and boundary lines; draw freehand or with straight segments; erase parts of a sketch;
-  undo, redo and reset.
-- **Keyboard and screen reader support:** arrow keys move the selected element or a crosshair (Shift for small steps),
-  Enter places an element, Space switches a boundary between solid and dashed, Delete removes, Escape cancels and
-  Ctrl+Z undoes. Changes are announced, and a data table lists every value for exact typing.
-- **Review overlay:** elements coloured by result, numbered markers that match the feedback callouts, and the answer
-  key (tolerance circles, target curves with their band, target bars and regions) when the right answer is shown.
-- **Live preview in the editing form:** shows the axes, reference layers, starting graph and answer key as you type;
-  click or drag on it to add answer key points, vectors and bar heights.
-- Moodle XML import and export, combined feedback, hints and interactive behaviour.
+### Interaction modes
 
-## Use cases
+- Points, vectors, segments and rays, in any combination per question
+- Curve manipulation by dragging, with sliders or by typing parameter values
+- Freehand sketch, also with straight segments and an eraser
+- Bar charts, box plots and pie charts
+- Region and inequality shading with solid or dashed boundaries
 
-- Economics: shift supply and demand curves and mark the new equilibrium.
-- Calculus: sketch f'(x) under a dashed f(x); transform functions with parameters.
-- Physics: draw force vectors or velocity-time graphs.
-- Statistics: build a distribution with a given mean and skewness.
-- Linear programming: shade the feasible region of a system of inequalities.
+### Graph
 
-## Requirements
+- Interactive SVG graph that resizes with the page and follows the light and dark colours of the theme
+- Axis bounds as expressions such as `-2*pi`; linear, logarithmic and multiples-of-pi scales; minor grid lines
+- Polar grid for points mode on linear axes
+- Snapping to the grid or to half steps, or free placement
+- Reference layers: fixed functions, vertical lines and data points
+- Undo, redo and reset
 
-- Moodle 4.5 LTS to 5.3 (PHP 8.1 or later).
-- No external services, CDNs or PHP extensions beyond what Moodle needs, so it works on exam networks and with Safe
-  Exam Browser.
+### Authoring
+
+- Answer key in plain text, with weights and feedback per element
+- Live preview of the axes, reference layers, starting graph and answer key. In points and bar questions, clicking or
+  dragging on the preview adds answer key points, vectors and bar heights.
+- Random variables per variant: `{a}` and `{=2*a}` in the question text, bare names in definitions
+- Locked curve parameters and a maximum number of elements and boundaries, enforced on the server
+- Moodle XML import and export, combined feedback, hints and interactive behaviour
+
+### Review
+
+- Elements coloured by result, with numbered markers that match the feedback
+- Answer key with tolerance circles, target curves with their band, target bars and regions, when the right answer is
+  shown
+
+## Screenshots
+
+The images are drawings of the interface, not screen captures.
+
+**Curve manipulation.** Students drag the curve or its handle, use the sliders or type exact values. Locked parameters
+cannot be changed.
+
+![Curve manipulation question with sliders](docs/screenshots/curve.svg)
+
+**Bars mode** with histograms, box plots and pie charts
+
+![Histogram, box plot and pie chart](docs/screenshots/bars.svg)
+
+**Region shading** with solid and dashed boundaries
+
+![Region and inequality shading question](docs/screenshots/region.svg)
+
+**Editing form** with a preview of the graph, the answer key and its tolerance band
+
+![Editing form with live preview](docs/screenshots/editing-form.svg)
+
+## Compatibility
+
+| | |
+| --- | --- |
+| Component | `qtype_graphplot` |
+| Install path | `question/type/graphplot` |
+| Moodle | 4.5 LTS to 5.3 LTS |
+| PHP | 8.1 or later, as required by the Moodle release |
+| Databases | PostgreSQL and MariaDB (tested) |
+| Release | 0.5.1-beta (beta) |
+| Dependencies | None. No external services, CDNs or additional PHP extensions are needed. |
 
 ## Installation
 
-1. Download the release zip from [Releases](https://github.com/Fliega/moodle-qtype_graphplot/releases), or clone this
-   repository into `question/type/graphplot` (Moodle 5.1 and later: `public/question/type/graphplot`).
-2. Visit *Site administration > Notifications* to finish the installation.
-3. Optional: set defaults for new questions in *Site administration > Plugins > Question types > Graph plot*.
+1. Download the ZIP file from the [releases page](https://github.com/Fliega/moodle-qtype_graphplot/releases) and upload it
+   under *Site administration > Plugins > Install plugins*. Alternatively, copy the plugin to `question/type/graphplot`
+   (`public/question/type/graphplot` in Moodle 5.1 and later).
+2. Open *Site administration > Notifications* and complete the installation.
+3. Optional: set defaults for new questions, see [Configuration](#configuration).
 
-To uninstall, delete all graph plot questions, then use *Site administration > Plugins > Plugins overview*.
+To uninstall the plugin, delete all graph plot questions and then use *Site administration > Plugins > Plugins overview*.
 
 ## Configuration
 
-| Setting | Purpose |
-| --- | --- |
-| Default snapping | Snapping used for new questions. |
-| Default sample points | Number of x values at which curves are compared. |
-| Default region grid | Grid size used to compare shaded regions. |
+*Site administration > Plugins > Question types > Graph plot*
 
-## Capabilities, privacy and web services
+| Setting | Default | Purpose |
+| --- | --- | --- |
+| Default snapping | Grid lines | Snapping used for new questions |
+| Default sample points | 100 | Number of x values at which curves are compared |
+| Default region grid | 60 | Rows and columns of the grid used to compare shaded regions |
 
-Graph plot uses the standard question bank capabilities and adds none. It stores no personal data: answers are kept
-and exported by the question engine (privacy null provider). It has no web services.
+## Usage
+
+Typical uses are:
+
+- Economics: shift supply and demand curves and mark the new equilibrium
+- Calculus: sketch f'(x) under a dashed f(x), or transform functions with parameters
+- Physics: draw force vectors or velocity-time graphs
+- Statistics: build a distribution with a given mean and skewness
+- Linear programming: shade the feasible region of a system of inequalities
+
+## Grading
+
+| Method | Modes | What is compared |
+| --- | --- | --- |
+| Coordinate and vector tolerance | Points | Distance to the target, with full credit inside a tolerance and linear partial credit up to a limit |
+| Curve comparison | Curve, sketch | RMSE over sampled x values |
+| Qualitative rules | Curve, sketch | Properties of the curve, such as shifts, extrema and roots |
+| Bars and statistics | Bars | Bar heights, pie shares, box plot values or statistics of the distribution |
+| Region overlap | Region | Intersection over union of the shaded area, and the boundary lines |
+
+- **Coordinate and vector tolerance.** The distance is a straight line, or measured per axis in grid steps so that x and
+  y can have different units. Vectors are graded by length, angle and, optionally, tail position; segments by both ends
+  in either order; rays by origin and direction. Extra elements can cost a penalty.
+- **Curve comparison.** Samples are log-spaced on logarithmic axes. Sketches have a coverage requirement, and targets can
+  be piecewise, for example `2x + 3 on [-2, 4]`.
+- **Qualitative rules.** Examples are `shift right 2`, `increasing on [0, 5]`, `maximum at 3`, `root at -1`,
+  `yintercept > 0`, `value at 2 = 5`, `slope on [0, 4] < 0`, `asymptote y = 0 right` and `param a > 0`.
+- **Bars and statistics.** Statistics are mean, median, quartiles, interquartile range, mode, variance, standard
+  deviation, skewness, total, minimum, maximum and range.
+- **Region overlap.** Every linear boundary must be in the right place and style: dashed for `<`, solid for `<=`.
+
+## Security and privacy
+
+- The question type adds no capabilities and no web services. The question bank capabilities of Moodle apply.
+- Expressions are evaluated by a recursive-descent parser with a fixed list of functions. `eval()` is not used.
+- Answers are stored and exported by the Moodle question engine. The plugin has no tables with personal data and
+  implements the null privacy provider. Moodle keeps the default mark and penalty an author last used as user
+  preferences, which this provider does not export.
+
+## Backup and restore
+
+Course and question bank backups contain the graph settings, the answer key and the random variables. On restore,
+questions that already exist in the target question bank are reused rather than duplicated.
+
+## Accessibility
+
+Arrow keys move the selected element or a crosshair (Shift for small steps), Enter places an element, Space switches a
+boundary between solid and dashed, Delete removes, Escape cancels and Ctrl+Z undoes. Changes are announced to screen
+readers, and a data table lists every value for exact typing.
 
 ## Known limitations
 
-- The Moodle app is not supported: the question needs the full canvas, so the app shows its standard message for
-  question types it cannot display. Attempts work in the browser.
-- Region boundaries are straight lines; curved boundaries are graded on the shaded area only.
+- The Moodle app is not supported. It shows its standard message for question types it cannot display. Attempts work in
+  the browser.
+- Region boundaries are straight lines. Curved boundaries are graded on the shaded area only.
+- A question has at most 100 random variants, 50 elements of each kind, 10 boundaries and 40 bars.
 
 ## Roadmap
 
-- Stable release after feedback from the beta.
-- Curved region boundaries.
+- Stable release after feedback from the beta
+- Curved region boundaries
 
-## Contributing
+## Support and contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). Security problems: [SECURITY.md](SECURITY.md).
+- Questions, bug reports and feature requests: [SUPPORT.md](SUPPORT.md)
+- Security problems: [SECURITY.md](SECURITY.md)
+- Development and pull requests: [CONTRIBUTING.md](CONTRIBUTING.md)
+- Version history: [CHANGELOG.md](CHANGELOG.md)
 
-## License and author
+## License
 
-Copyright 2026 [Fliega](https://github.com/Fliega). Licensed under the
-[GNU General Public License v3 or later](LICENSE).
-
-Use at your own risk.
+Copyright 2026 [Fliega](https://github.com/Fliega). Licensed under the [GNU General Public License v3 or later](LICENSE).
+Provided without warranty; use at your own risk.
