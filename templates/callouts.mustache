@@ -23,7 +23,7 @@
     Copyright 2026 Fliega {@link https://github.com/Fliega}, author Fliega.
 
     Context variables required for this template:
-    * callouts - List of callouts with number, status, statuslabel and message
+    * callouts - List of callouts with number, status, statuslabel and message (safe HTML)
 
     Example context (json):
     {
@@ -37,7 +37,7 @@
     {{#callouts}}
     <li class="qtype_graphplot-callout qtype_graphplot-callout-{{status}} d-flex align-items-start gap-2 mb-1">
         {{#number}}<span class="qtype_graphplot-marker-badge badge rounded-pill text-bg-danger" aria-hidden="true">{{number}}</span>{{/number}}
-        <span><span class="visually-hidden">{{statuslabel}}{{#number}} ({{#str}}marker, qtype_graphplot, {{number}}{{/str}}){{/number}}: </span>{{message}}</span>
+        <span><span class="visually-hidden">{{statuslabel}}{{#number}} ({{#str}}marker, qtype_graphplot, {{number}}{{/str}}){{/number}}: </span>{{{message}}}</span>
     </li>
     {{/callouts}}
 </ul>

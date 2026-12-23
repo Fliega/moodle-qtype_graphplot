@@ -248,18 +248,21 @@ final class graders_test extends \advanced_testcase {
         $result = $grader->grade($graph, $right, $targets);
         $this->assertSame(1.0, $result->get_fraction());
         $this->assertSame(1.0, $result->get_items()[0]['overlay']['iou']);
-        $this->assertSame('Boundary of y &lt; 2 is correct.', $result->get_items()[1]['message']);
+        $this->assertSame('Boundary 1 is correct.', $result->get_items()[1]['message']);
+        $this->assertSame('Boundary of y &lt; 2 is correct.', $result->get_items()[1]['overlay']['keymessage']);
 
         // Same shading, but the strict boundary drawn solid and the other one missing.
         $styles = ['boundaries' => [[-5, 2, 5, 2, 0], [-1, -5, -1, 5, 0]], 'shaded' => [[0, 0]]];
         $result = $grader->grade($graph, $styles, $targets);
         $this->assertSame([1.0, 0.5, 1.0], array_column($result->get_items(), 'score'));
-        $this->assertStringContainsString('should be dashed', $result->get_items()[1]['message']);
+        $this->assertSame('Check the line style of boundary 1.', $result->get_items()[1]['message']);
+        $this->assertStringContainsString('should be dashed', $result->get_items()[1]['overlay']['keymessage']);
 
         $wrong = ['boundaries' => [[-5, 2, 5, 2, 1]], 'shaded' => [[0, 4]]];
         $result = $grader->grade($graph, $wrong, $targets);
         $this->assertSame(0.0, $result->get_items()[0]['score']);
-        $this->assertStringContainsString('No boundary', $result->get_items()[2]['message']);
+        $this->assertSame('A boundary line is missing or not in the right place.', $result->get_items()[2]['message']);
+        $this->assertSame('No boundary drawn along x &gt;= -1.', $result->get_items()[2]['overlay']['keymessage']);
 
         $this->assertNull(region_grader::clip($graph, [10, 10, 10, 11]));
         $this->assertEquals([[-5.0, 0.0], [5.0, 0.0]], region_grader::clip($graph, [0, 0, 1, 0]));

@@ -59,12 +59,12 @@ final class templates_test extends \advanced_testcase {
         global $OUTPUT;
         $this->resetAfterTest();
         $html = $OUTPUT->render_from_template('qtype_graphplot/callouts', ['callouts' => [
-            ['number' => 1, 'status' => 'incorrect', 'statuslabel' => 'Not right', 'message' => 'Shifted <left>'],
+            ['number' => 1, 'status' => 'incorrect', 'statuslabel' => 'Not right', 'message' => 'Where y &lt; 2'],
             ['number' => null, 'status' => 'note', 'statuslabel' => 'Note', 'message' => 'A note'],
         ]]);
         $this->assertSame(2, substr_count($html, 'qtype_graphplot-callout '));
         $this->assertSame(1, substr_count($html, 'qtype_graphplot-marker-badge'));
-        $this->assertStringContainsString('Shifted &lt;left&gt;', $html);
+        $this->assertStringContainsString('</span>Where y &lt; 2</span>', $html);
         $this->assertStringContainsString('qtype_graphplot-callout-note', $html);
     }
 }

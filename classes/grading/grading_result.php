@@ -45,8 +45,9 @@ final class grading_result {
      * @param float $score score from 0 to 1
      * @param float $weight relative weight
      * @param int|null $target index of the answer key element, if any
-     * @param string $message feedback to show when the score is below 1
-     * @param array $overlay drawing hints for the review overlay (student, target, marker)
+     * @param string $message feedback to show when the score is below 1; it must not give away the answer key
+     * @param array $overlay drawing hints for the review overlay (student, target, marker) and, as keymessage, a
+     *      more exact message for people who may see the right answer
      */
     public function add(float $score, float $weight, ?int $target, string $message = '', array $overlay = []): void {
         $score = max(0.0, min(1.0, $score));

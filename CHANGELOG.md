@@ -2,6 +2,16 @@
 
 All notable changes to Graph plot are listed here.
 
+## 0.5.1-beta
+
+Security: parts of the answer key could be seen before the right answer was released.
+
+- Feedback about boundary lines no longer names the inequality. The exact message appears together with the right
+  answer.
+- Random values that only the answer key uses are sent to the browser together with the right answer, not before.
+- Feedback shows signs such as < as written, not as HTML code.
+- Numbered markers of qualitative rules mark the position the rule asks for, so they appear with the right answer only.
+
 ## 0.5.0-beta
 
 First beta. The feature set matches the specification; from here on changes to the response format and the answer key

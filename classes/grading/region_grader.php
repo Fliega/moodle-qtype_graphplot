@@ -80,7 +80,7 @@ class region_grader extends grader_base {
         $tolerance = $graph->grading('boundarytol', 0.25 * $graph->unit());
         $used = [];
         foreach ($lines as [$target, $ineq]) {
-            [$score, $match, $message] = $this->boundary($graph, $state['boundaries'] ?? [], $ineq, $tolerance, $used);
+            [$score, $match, $key] = $this->boundary($graph, $state['boundaries'] ?? [], $ineq, $tolerance, $used);
             if ($match !== null) {
                 $used[$match] = true;
             }
@@ -88,8 +88,12 @@ class region_grader extends grader_base {
                 $score,
                 $boundaryweight / count($lines),
                 $target->index,
-                get_string($message, 'qtype_graphplot', s($ineq['source'])),
-                ['kind' => 'boundary', 'student' => $match, 'line' => $ineq['linear'], 'strict' => $ineq['strict']]
+                // The inequality is part of the answer key, so the message must not name it.
+                $match === null
+                    ? get_string('boundarynotfound', 'qtype_graphplot')
+                    : get_string($score < 1 ? 'boundarycheckstyle' : 'boundarymatches', 'qtype_graphplot', $match + 1),
+                ['kind' => 'boundary', 'student' => $match, 'line' => $ineq['linear'], 'strict' => $ineq['strict'],
+                    'keymessage' => get_string($key, 'qtype_graphplot', s($ineq['source']))]
             );
         }
         return $result;
