@@ -16,6 +16,7 @@
 
 namespace qtype_graphplot;
 
+use qtype_graphplot\local\target;
 use question_state;
 
 defined('MOODLE_INTERNAL') || die();
@@ -63,7 +64,7 @@ final class walkthrough_test extends \qbehaviour_walkthrough_test_base {
         );
         $config = $this->widget_config();
         $this->assertSame('points', $config['mode']);
-        $this->assertEquals(['a' => 2], $config['vars']);
+        $this->assertSame([], $config['vars'], 'The variable occurs in the answer key only');
         $this->assertArrayNotHasKey('review', $config);
 
         // Submitting without an answer is invalid.
@@ -135,5 +136,81 @@ final class walkthrough_test extends \qbehaviour_walkthrough_test_base {
         $this->displayoptions->rightanswer = \question_display_options::VISIBLE;
         $config = $this->widget_config();
         $this->assertEquals(['h' => 2, 'k' => -1], $config['review']['model']);
+    }
+
+    /**
+     * Random values that only the answer key uses are sent together with the right answer, not before.
+     */
+    public function test_key_variables_stay_on_server(): void {
+        $q = \test_question_maker::make_question('graphplot', 'curve');
+        $q->axisconfig['layers'] = 'b*x | dashed | f';
+        $q->initialstate['template'] = 'c*(x - h)^2 + k';
+        foreach (['b' => 3, 'c' => 1, 'd' => 2] as $name => $value) {
+            $q->vars[] = (object)['varname' => $name, 'minval' => $value, 'maxval' => $value, 'step' => 1];
+        }
+        $old = $q->targets[0];
+        $q->targets[0] = new target(
+            $old->index,
+            $old->type,
+            '(x - d)^2 - 1',
+            $old->tolerance,
+            $old->outer,
+            $old->weight,
+            $old->feedback
+        );
+        $this->start_attempt_at_question($q, 'deferredfeedback', 1);
+        $this->assertEquals(['b' => 3, 'c' => 1], $this->widget_config()['vars']);
+
+        $this->process_submission(['answer' => json_encode(['params' => ['h' => 0, 'k' => -1]])]);
+        $this->quba->finish_all_questions();
+        $this->displayoptions->rightanswer = \question_display_options::HIDDEN;
+        $this->assertEquals(['b' => 3, 'c' => 1], $this->widget_config()['vars']);
+        $this->displayoptions->rightanswer = \question_display_options::VISIBLE;
+        $config = $this->widget_config();
+        $this->assertEquals(['b' => 3, 'c' => 1, 'd' => 2], $config['vars']);
+        $this->assertCount(1, $config['review']['targets']);
+    }
+
+    /**
+     * Feedback about boundary lines names the inequality only when the right answer is shown.
+     */
+    public function test_boundary_feedback_keeps_inequality(): void {
+        $q = \test_question_maker::make_question('graphplot', 'region');
+        $this->start_attempt_at_question($q, 'deferredfeedback', 1);
+        // The line y = 2 has the wrong style and the line x = -1 is missing.
+        $this->process_submission(['answer' => json_encode(['boundaries' => [[-5, 2, 5, 2, 0]], 'shaded' => [[0, 0]]])]);
+        $this->quba->finish_all_questions();
+
+        $this->displayoptions->rightanswer = \question_display_options::HIDDEN;
+        $this->check_current_output(
+            new \question_pattern_expectation('/Check the line style of boundary 1\./'),
+            new \question_pattern_expectation('/A boundary line is missing or not in the right place\./'),
+            new \question_no_pattern_expectation('/should be dashed/'),
+            new \question_no_pattern_expectation('/No boundary drawn along/')
+        );
+        $this->assertStringNotContainsString('-1', json_encode($this->widget_config()['review']));
+
+        $this->displayoptions->rightanswer = \question_display_options::VISIBLE;
+        $this->check_current_output(
+            new \question_pattern_expectation('/The boundary of y &lt; 2 should be dashed/'),
+            new \question_pattern_expectation('/No boundary drawn along x &gt;= -1\./')
+        );
+    }
+
+    /**
+     * Markers of rules point at the right position, so they come with the right answer only.
+     */
+    public function test_rule_markers_need_right_answer(): void {
+        $q = \test_question_maker::make_question('graphplot', 'rules');
+        $this->start_attempt_at_question($q, 'deferredfeedback', 1);
+        $this->process_submission(['answer' => json_encode(['params' => ['h' => 0, 'k' => 0]])]);
+        $this->quba->finish_all_questions();
+
+        $this->displayoptions->rightanswer = \question_display_options::HIDDEN;
+        $this->check_current_output(new \question_pattern_expectation('/The minimum should be at x = 2\./'));
+        $this->assertSame([], array_column($this->widget_config()['review']['items'], 'marker'));
+
+        $this->displayoptions->rightanswer = \question_display_options::VISIBLE;
+        $this->assertEquals([[2, 4]], array_column($this->widget_config()['review']['items'], 'marker'));
     }
 }

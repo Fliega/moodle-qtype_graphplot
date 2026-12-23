@@ -12,7 +12,7 @@ graphing work (shift a supply curve, sketch a derivative, build a skewed distrib
 linear programme) and grades it mathematically. Nothing the browser computes is trusted: the server normalises the
 response and runs the grading itself.
 
-> **Status:** 0.5.0 (beta). All five interaction modes and grading methods, backup and restore, the interactive graph
+> **Status:** 0.5.1 (beta). All five interaction modes and grading methods, backup and restore, the interactive graph
 > and the PHPUnit and Behat tests are complete. Please report problems in the issue tracker before using it for exams.
 
 ## Screenshots

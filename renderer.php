@@ -45,6 +45,9 @@ use qtype_graphplot\math\expression_exception;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class qtype_graphplot_renderer extends qtype_with_combined_feedback_renderer {
+    /** @var bool Whether the feedback being rendered may refer to the answer key. */
+    private bool $showkey = false;
+
     #[\Override]
     public function formulation_and_controls(question_attempt $qa, question_display_options $options) {
         /** @var qtype_graphplot_question $question */
@@ -118,7 +121,7 @@ class qtype_graphplot_renderer extends qtype_with_combined_feedback_renderer {
         $config = [
             'mode' => $graph->mode,
             'axis' => $axis,
-            'vars' => (object)$graph->values,
+            'vars' => (object)$this->visible_values($graph, !empty($options->readonly) && $options->rightanswer),
             'layers' => $layers,
             'initial' => $graph->initial_state(),
             'state' => $state ?? $graph->initial_state(),
@@ -149,6 +152,43 @@ class qtype_graphplot_renderer extends qtype_with_combined_feedback_renderer {
     }
 
     /**
+     * The random variable values that the widget needs.
+     *
+     * Values that occur only in the answer key would tell students a part of it.
+     *
+     * @param graph $graph the graph
+     * @param bool $showkey whether the answer key is sent as well
+     * @return array<string, float>
+     */
+    protected function visible_values(graph $graph, bool $showkey): array {
+        if ($showkey) {
+            return $graph->values;
+        }
+        $used = $graph->template()?->variables ?? [];
+        foreach ($graph->layers() as $layer) {
+            if ($layer['type'] === 'function') {
+                $used = array_merge($used, $layer['expr']->variables);
+            }
+        }
+        return array_intersect_key($graph->values, array_flip($used));
+    }
+
+    /**
+     * Whether a graded item gets a numbered marker on the graph.
+     *
+     * Markers of rules sit at the position that the rule names, for example at
+     * the right place of a maximum, so they belong to the answer key.
+     *
+     * @param array $item item of the grading result
+     * @param bool $showkey whether the answer key may be seen
+     * @return bool
+     */
+    protected function has_marker(array $item, bool $showkey): bool {
+        return $item['status'] !== 'correct' && !empty($item['overlay']['marker'])
+            && ($showkey || ($item['overlay']['kind'] ?? '') !== 'rule');
+    }
+
+    /**
      * Review overlay: item status, markers and, when allowed, the answer key.
      *
      * @param qtype_graphplot_question $question the question
@@ -175,7 +215,7 @@ class qtype_graphplot_renderer extends qtype_with_combined_feedback_renderer {
                         $entry[$key] = $overlay[$key];
                     }
                 }
-                if ($options->feedback && $item['status'] !== 'correct' && !empty($overlay['marker'])) {
+                if ($options->feedback && $this->has_marker($item, (bool)$options->rightanswer)) {
                     $entry['marker'] = $overlay['marker'];
                     $entry['number'] = ++$number;
                 }
@@ -250,6 +290,12 @@ class qtype_graphplot_renderer extends qtype_with_combined_feedback_renderer {
     }
 
     #[\Override]
+    public function feedback(question_attempt $qa, question_display_options $options) {
+        $this->showkey = (bool)$options->rightanswer;
+        return parent::feedback($qa, $options);
+    }
+
+    #[\Override]
     protected function specific_feedback(question_attempt $qa) {
         /** @var qtype_graphplot_question $question */
         $question = $qa->get_question();
@@ -260,11 +306,12 @@ class qtype_graphplot_renderer extends qtype_with_combined_feedback_renderer {
             $callouts = [];
             $number = 0;
             foreach ($result->get_items() as $item) {
-                $hasmarker = $item['status'] !== 'correct' && !empty($item['overlay']['marker']);
+                $hasmarker = $this->has_marker($item, $this->showkey);
                 if ($hasmarker) {
                     $number++;
                 }
-                if ($item['status'] === 'correct' || trim($item['message']) === '') {
+                $message = $this->showkey ? $item['overlay']['keymessage'] ?? $item['message'] : $item['message'];
+                if ($item['status'] === 'correct' || trim($message) === '') {
                     continue;
                 }
                 $callouts[] = [
@@ -272,7 +319,7 @@ class qtype_graphplot_renderer extends qtype_with_combined_feedback_renderer {
                     'status' => $item['status'],
                     'statuslabel' => get_string('status' . $item['status'], 'qtype_graphplot'),
                     'message' => format_string(
-                        variables::substitute($item['message'], $question->values),
+                        variables::substitute($message, $question->values),
                         true,
                         ['context' => $question->contextid ? context::instance_by_id($question->contextid) : null]
                     ),
@@ -280,7 +327,7 @@ class qtype_graphplot_renderer extends qtype_with_combined_feedback_renderer {
             }
             foreach ($result->get_notes() as [$key, $a]) {
                 $callouts[] = ['number' => null, 'status' => 'note', 'statuslabel' => get_string('statusnote', 'qtype_graphplot'),
-                    'message' => get_string($key, 'qtype_graphplot', $a)];
+                    'message' => s(get_string($key, 'qtype_graphplot', $a))];
             }
             if ($callouts) {
                 $output .= $this->render_from_template('qtype_graphplot/callouts', ['callouts' => $callouts]);
