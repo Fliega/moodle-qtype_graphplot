@@ -2,6 +2,13 @@
 
 All notable changes to Graph plot are listed here.
 
+## 0.5.3-beta
+
+- The data table of a question scrolls inside its own area on phones. Before, a table with several columns made the whole
+  attempt page wider than the screen.
+- Graphs with a polar grid have a clear background again. The circles of the grid were filled with black.
+- On small screens the names beside a box plot are no longer cut off, and the labels of a pie chart no longer overlap.
+
 ## 0.5.2-beta
 
 - Privacy: the default mark and the penalty an author last used are declared in the privacy registry and included in

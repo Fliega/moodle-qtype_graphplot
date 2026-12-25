@@ -89,7 +89,7 @@ cannot be changed.
 | Moodle | 4.5 LTS to 5.3 LTS |
 | PHP | 8.1 or later, as required by the Moodle release |
 | Databases | PostgreSQL and MariaDB (tested) |
-| Release | 0.5.2-beta (beta) |
+| Release | 0.5.3-beta (beta) |
 | Dependencies | None. No external services, CDNs or additional PHP extensions are needed. |
 
 ## Installation

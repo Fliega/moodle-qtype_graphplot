@@ -25,15 +25,18 @@
 import Mode from 'qtype_graphplot/local/modes/base';
 import {cls, formatNumber, plainText} from 'qtype_graphplot/graph_engine';
 
+/** @type {number} Narrower plots have the box on the left, so that the labels fit beside it. */
+const NARROW = 480;
+
 /**
- * Where the box goes: centred, at most 160 pixels wide.
+ * Where the box goes: at most 160 pixels wide, centred or on the left of a narrow plot.
  *
  * @param {GraphEngine} engine the graph
  * @returns {{left: number, right: number, centre: number, width: number}}
  */
 export const boxGeometry = (engine) => {
     const width = Math.max(40, Math.min(160, engine.plot.width * 0.4));
-    const centre = engine.plot.left + engine.plot.width / 2;
+    const centre = engine.plot.left + (engine.plot.width < NARROW ? width / 2 + 12 : engine.plot.width / 2);
     return {left: centre - width / 2, right: centre + width / 2, centre, width};
 };
 
@@ -130,8 +133,12 @@ export default class BoxPlotMode extends Mode {
                 'aria-valuenow': readonly ? null : value,
                 'aria-valuetext': readonly ? null : formatNumber(value),
             }, centre, y);
-            engine.element('text', {x: right + 8, y, 'dominant-baseline': 'central', 'class': cls('bar-label')}, engine.top,
-                `${label}: ${formatNumber(value)}`);
+            const text = engine.element('text', {x: right + 8, y, 'dominant-baseline': 'central', 'class': cls('bar-label')},
+                engine.top, `${label}: ${formatNumber(value)}`);
+            // A long name would be cut off at the edge: the value alone still fits.
+            if (right + 8 + text.getComputedTextLength() > engine.plot.right + 16) {
+                text.textContent = formatNumber(value);
+            }
         });
     }
 

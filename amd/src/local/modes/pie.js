@@ -92,8 +92,15 @@ export const drawPie = (engine, shares, labels, names, labelled = true) => {
     shares.forEach((share, i) => {
         // Small slices are labelled outside the pie.
         const [x, y] = around(geometry, (sums[i] + sums[i + 1]) / 2, share < 8 ? r + 16 : r * 0.62);
-        engine.element('text', {x, y, 'text-anchor': 'middle', 'dominant-baseline': 'central', 'class': cls('slice-label')},
-            engine.top, `${plainText(labels[i])} ${formatNumber(share)} %`);
+        const [name, size] = [plainText(labels[i]), `${formatNumber(share)} %`];
+        const text = engine.element('text', {x, y, 'text-anchor': 'middle', 'dominant-baseline': 'central',
+            'class': cls('slice-label')}, engine.top, `${name} ${size}`);
+        // In a small pie the labels of neighbouring slices would run into each other: use two lines.
+        if (share >= 8 && text.getComputedTextLength() > r * 0.9) {
+            text.textContent = '';
+            engine.element('tspan', {x, dy: '-0.6em'}, text, `${name} `);
+            engine.element('tspan', {x, dy: '1.2em'}, text, size);
+        }
     });
 };
 

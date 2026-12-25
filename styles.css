@@ -61,6 +61,7 @@
 
 /* Grid and axes. */
 .qtype_graphplot-grid {
+    fill: none;
     stroke: var(--qtype_graphplot-grid);
     stroke-width: 1;
     opacity: .6;
