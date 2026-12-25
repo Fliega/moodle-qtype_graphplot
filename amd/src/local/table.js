@@ -151,7 +151,9 @@ export default class AnswerTable {
         });
         node.append(thead, tbody);
         if (table.rows.length) {
-            wrapper.append(node);
+            const scroller = create('div', 'table-responsive');
+            scroller.append(node);
+            wrapper.append(scroller);
         } else if (table.caption) {
             wrapper.append(create('div', 'py-1', table.caption));
         }

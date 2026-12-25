@@ -26,8 +26,8 @@
 defined('MOODLE_INTERNAL') || die();
 
 $plugin->component = 'qtype_graphplot';
-$plugin->version   = 2026122301;
+$plugin->version   = 2026122500;
 $plugin->requires  = 2024100700; // Moodle 4.5 LTS.
 $plugin->supported = [405, 503];
 $plugin->maturity  = MATURITY_BETA;
-$plugin->release   = '0.5.2-beta';
+$plugin->release   = '0.5.3-beta';
