@@ -173,4 +173,55 @@ final class question_test extends \advanced_testcase {
         $this->assertNull($q->get_model_state());
         $this->assertSame([], $q->get_correct_response());
     }
+
+    /**
+     * Regrading with another version is refused when the stored answers would mean something else.
+     */
+    public function test_regrade_with_other_version(): void {
+        $this->resetAfterTest();
+        $check = function (string $which, \Closure $change): bool {
+            $old = $this->start($which);
+            $new = \test_question_maker::make_question('graphplot', $which);
+            $change($new);
+            return $new->validate_can_regrade_with_other_version($old) === null;
+        };
+        $labels = fn(string $text) => function ($q) use ($text): void {
+            $q->initialstate['labels'] = $text;
+        };
+        // Harmless: another answer key, a corrected label, a new bar at the end, one more tool.
+        $this->assertTrue($check('bars', function ($q): void {
+            $q->targets = array_slice($q->targets, 1);
+        }));
+        $this->assertTrue($check('bars', $labels('A, B2, C')));
+        $this->assertTrue($check('bars', $labels('A, B, C, D')));
+        $this->assertTrue($check('points', fn($q) => $q->initialstate['pointtools'] = 'point,vector,ray'));
+        // Bars moved, inserted or removed.
+        $this->assertFalse($check('bars', $labels('B, A, C')));
+        $this->assertFalse($check('bars', $labels('A, X, B, C')));
+        $this->assertFalse($check('bars', $labels('A, B')));
+        $this->assertFalse($check('pie', $labels('Rent, Food, Savings, Other')));
+        $this->assertFalse($check('bars', fn($q) => $q->initialstate['chart'] = 'pie'));
+        $this->assertFalse($check('points', fn($q) => $q->initialstate['pointtools'] = 'point'));
+        $this->assertFalse($check('curve', fn($q) => $q->initialstate['params'][0]['name'] = 'g'));
+        $this->assertFalse($check('sketch', fn($q) => $q->plotmode = 'curve'));
+    }
+
+    /**
+     * The model answer of a region: every part of it is shaded, and there is none for curved boundaries.
+     */
+    public function test_model_of_regions(): void {
+        $this->resetAfterTest();
+        $q = $this->start('region');
+        $target = fn(int $i, string $def) => new local\target($i, 'region', $def, 0.9, 0.5, 1);
+        $q->targets = [$target(0, 'x > 0 and y > 0'), $target(1, 'x < 0 and y < 0')];
+        $correct = $q->get_correct_response();
+        $state = json_decode($correct['answer'], true);
+        $this->assertCount(2, $state['boundaries']);
+        $this->assertCount(2, $state['shaded']);
+        $this->assertEqualsWithDelta(1.0, $q->grade_response($correct)[0], 1e-9);
+
+        $q = $this->start('region');
+        $q->targets = [$target(0, 'y >= x^2')];
+        $this->assertSame([], $q->get_correct_response());
+    }
 }

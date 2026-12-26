@@ -75,8 +75,12 @@ class curve_grader extends grader_base {
                 if (is_nan($t)) {
                     continue;
                 }
-                $valid++;
                 $s = $student($x);
+                if (is_nan($s) && $graph->mode === 'sketch' && ($t < $graph->axis['ymin'] || $t > $graph->axis['ymax'])) {
+                    // Nobody can sketch the part of a curve that lies above or below the graph.
+                    continue;
+                }
+                $valid++;
                 if (is_nan($s)) {
                     continue;
                 }

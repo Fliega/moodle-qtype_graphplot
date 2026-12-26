@@ -49,6 +49,9 @@ final class form_mapper {
     public const GRADING_FIELDS = ['samples', 'mincoverage', 'angletol', 'angletolmax', 'extrapenalty', 'iouweight',
         'resolution', 'boundarytol', 'pointdistance'];
 
+    /** @var string[] Texts that are shown to people. */
+    private const TEXT_FIELDS = ['xlabel', 'ylabel', 'barlabels'];
+
     /** @var string[] Integer settings. */
     private const INT_FIELDS = ['xminor', 'yminor', 'showtable', 'maxpoints', 'maxboundaries'];
 
@@ -88,7 +91,10 @@ final class form_mapper {
             if (in_array($name, self::INT_FIELDS, true)) {
                 return (int)$value;
             }
-            return is_string($value) ? trim($value) : $value;
+            if (!is_string($value)) {
+                return $value;
+            }
+            return in_array($name, self::TEXT_FIELDS, true) ? plain_text::clean(trim($value)) : trim($value);
         };
         $plotmode = in_array($formdata->plotmode ?? '', graph::MODES, true) ? $formdata->plotmode : 'points';
         $methods = graph::MODE_METHODS[$plotmode];
@@ -150,7 +156,7 @@ final class form_mapper {
             [$deftol, $defouter] = target::default_tolerances($type, $graph);
             $tol = self::optional_number($formdata->targettol[$i] ?? null) ?? $deftol;
             $outer = self::optional_number($formdata->targetouter[$i] ?? null) ?? $defouter;
-            if ($type !== 'region' && $outer < $tol) {
+            if (!in_array($type, ['region', 'rule'], true) && $outer < $tol) {
                 $outer = $tol;
             }
             $weight = self::optional_number($formdata->targetweight[$i] ?? null) ?? 1.0;
@@ -160,7 +166,7 @@ final class form_mapper {
                 'targetdata' => json_encode(['def' => $def, 'outer' => $outer]),
                 'tolerance' => $tol,
                 'weight' => $weight,
-                'feedback' => trim((string)($formdata->targetfeedback[$i] ?? '')),
+                'feedback' => plain_text::clean(trim((string)($formdata->targetfeedback[$i] ?? ''))),
             ];
         }
 

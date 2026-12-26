@@ -139,4 +139,12 @@ final class expression_parser_test extends \basic_testcase {
         $this->assertEqualsWithDelta(7.0, $expr->at(3, ['a' => 2]), 1e-12);
         $this->assertNull(expression_parser::validate('a*x', ['x', 'a']));
     }
+
+    /**
+     * Wide spaces from copied texts, and zero to a negative power.
+     */
+    public function test_copied_spaces_and_zero(): void {
+        $this->assertSame(3.0, expression_parser::parse("x\u{00A0}+\u{2009}1")->evaluate(['x' => 2]));
+        $this->assertTrue(is_nan(expression_parser::parse('x^-1')->evaluate(['x' => 0])));
+    }
 }

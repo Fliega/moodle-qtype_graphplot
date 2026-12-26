@@ -190,10 +190,11 @@ export class GraphEngine {
         const left = bare ? 12 : 12 + 7 * longest + (axis.ylabel ? 18 : 0);
         const bottom = height - (bare ? 12 : 24 + (axis.xlabel ? 18 : 0));
         this.plot = {left, top: 12, right: width - (bare ? 12 : 16), bottom};
-        this.plot.width = this.plot.right - left;
-        this.plot.height = bottom - this.plot.top;
+        // A container that is still being laid out can be narrower than the labels.
+        this.plot.width = Math.max(1, this.plot.right - left);
+        this.plot.height = Math.max(1, bottom - this.plot.top);
         const {top, right} = this.plot;
-        const box = {x: left, y: top, width: Math.max(1, this.plot.width), height: Math.max(1, this.plot.height)};
+        const box = {x: left, y: top, width: this.plot.width, height: this.plot.height};
         [this.plotarea, this.backdrop].forEach((area) => {
             Object.entries(box).forEach(([key, value]) => area.setAttribute(key, value));
             area.setAttribute('viewBox', Object.values(box).join(' '));

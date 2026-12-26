@@ -752,6 +752,20 @@ final class graph {
     }
 
     /**
+     * The x value a share of the graph's width beside another one, as seen on the screen.
+     *
+     * @param float $x start
+     * @param float $share share of the width, negative to the left
+     * @return float
+     */
+    public function beside(float $x, float $share): float {
+        if ($this->axis['xscale'] === 'log' && $x > 0) {
+            return $x * ($this->axis['xmax'] / $this->axis['xmin']) ** $share;
+        }
+        return $x + $share * $this->width();
+    }
+
+    /**
      * Build the student's function from a curve or sketch state.
      *
      * For sketches the strokes are read as functions of x by linear
@@ -780,7 +794,8 @@ final class graph {
             if (!$strokes) {
                 return null;
             }
-            return static function (float $x) use ($strokes): float {
+            $axis = $this->axis;
+            return static function (float $x) use ($strokes, $axis): float {
                 for ($s = count($strokes) - 1; $s >= 0; $s--) {
                     $pts = $strokes[$s];
                     $n = count($pts);
@@ -802,8 +817,12 @@ final class graph {
                     if ($dx <= 0) {
                         return ($pts[$lo][1] + $pts[$hi][1]) / 2;
                     }
-                    $t = ($x - $pts[$lo][0]) / $dx;
-                    return $pts[$lo][1] + $t * ($pts[$hi][1] - $pts[$lo][1]);
+                    [[$x1, $y1], [$x2, $y2]] = [$pts[$lo], $pts[$hi]];
+                    // Strokes are straight on the screen, which is a curve in the values of a logarithmic axis.
+                    $t = $axis['xscale'] === 'log' && $x1 > 0 ? log($x / $x1) / log($x2 / $x1) : ($x - $x1) / $dx;
+                    return $axis['yscale'] === 'log' && $y1 > 0 && $y2 > 0
+                        ? $y1 * ($y2 / $y1) ** $t
+                        : $y1 + $t * ($y2 - $y1);
                 }
                 return NAN;
             };
@@ -832,6 +851,22 @@ final class graph {
     }
 
     /**
+     * The boundaries of a region state as lines ax + by + c = 0.
+     *
+     * @param array $state normalised region state
+     * @return array<int, float[]> [a, b, c] of each boundary
+     */
+    public static function boundary_lines(array $state): array {
+        $lines = [];
+        foreach ($state['boundaries'] ?? [] as $b) {
+            $a = $b[3] - $b[1];
+            $bb = $b[0] - $b[2];
+            $lines[] = [$a, $bb, -($a * $b[0] + $bb * $b[1])];
+        }
+        return $lines;
+    }
+
+    /**
      * Shaded test for a region state: a point is shaded when it lies on the
      * same side of every student boundary as one of the shaded seeds.
      *
@@ -839,14 +874,7 @@ final class graph {
      * @return \Closure fn(float $x, float $y): bool
      */
     public function region_function(array $state): \Closure {
-        $lines = [];
-        foreach ($state['boundaries'] ?? [] as $b) {
-            // Line through (x1, y1) and (x2, y2) as ax + by + c = 0.
-            $a = $b[3] - $b[1];
-            $bb = $b[0] - $b[2];
-            $c = -($a * $b[0] + $bb * $b[1]);
-            $lines[] = [$a, $bb, $c];
-        }
+        $lines = self::boundary_lines($state);
         $signature = static function (float $x, float $y) use ($lines): string {
             $sig = '';
             foreach ($lines as [$a, $b, $c]) {

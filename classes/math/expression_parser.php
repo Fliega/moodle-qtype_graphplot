@@ -154,6 +154,8 @@ final class expression_parser {
      */
     public static function tokenise(string $source): array {
         $source = str_replace(['−', '–', '×', '·', '÷', 'π', '**'], ['-', '-', '*', '*', '/', 'pi', '^'], $source);
+        // Text copied from a web page or a document often holds spaces of other widths.
+        $source = preg_replace('/\p{Zs}/u', ' ', $source) ?? $source;
         $tokens = [];
         $len = strlen($source);
         $i = 0;
@@ -343,6 +345,10 @@ final class expression_parser {
                 return -((-$b) ** $e);
             }
             return NAN;
+        }
+        if ($b == 0 && $e < 0) {
+            // PHP 8.4 and later report this as deprecated.
+            return INF;
         }
         return $b ** $e;
     }

@@ -89,8 +89,25 @@ cannot be changed.
 | Moodle | 4.5 LTS to 5.3 LTS |
 | PHP | 8.1 or later, as required by the Moodle release |
 | Databases | PostgreSQL and MariaDB (tested) |
-| Release | 0.5.3-beta (beta) |
+| Release | 0.5.4-beta (beta) |
 | Dependencies | None. No external services, CDNs or additional PHP extensions are needed. |
+
+## Quality
+
+| What | How much, version 0.5.4-beta |
+| --- | --- |
+| Unit tests | 178 tests with 998 checks on Moodle 5.3 (PostgreSQL and MariaDB) and Moodle 4.5 (PostgreSQL) |
+| Browser tests | 11 scenarios with 122 steps in Chrome on Moodle 5.3 |
+| Marks | 1,275 marks at and around the tolerances compared with an own calculation, for all interaction modes; 4,093 expressions read by the browser and by the server and compared |
+| Trial with realistic data | 300 students, 16 questions of all modes, two quizzes with 300 attempts each: marks, reports, regrading, backup and two restores, copy, course reset and deletion of personal data |
+| Drawing | Mouse, touch and keyboard events in Chrome, a stroke with 5,000 movements, page change, reload and an ended session |
+| Update | Update from 0.5.3-beta with 600 attempts: marks and answers the same. A regrade of 9,600 answers changed the marks of four questions, all upwards |
+| Security | Pages and reports called as manager, teacher, tutor of one group, teacher without a group, student and visitor |
+
+Not tested: real phones, tablets and pens, Safari, Firefox and screen readers in this version, and more than 300 students
+at the same moment. The figures do not replace a trial on your own site. The [test
+plan](https://github.com/Fliega/moodle-qtype_graphplot/blob/main/docs/TEST_PLAN.md) describes all cases, the test data and
+the measured times.
 
 ## Installation
 
@@ -135,8 +152,8 @@ Typical uses are:
 - **Coordinate and vector tolerance.** The distance is a straight line, or measured per axis in grid steps so that x and
   y can have different units. Vectors are graded by length, angle and, optionally, tail position; segments by both ends
   in either order; rays by origin and direction. Extra elements can cost a penalty.
-- **Curve comparison.** Samples are log-spaced on logarithmic axes. Sketches have a coverage requirement, and targets can
-  be piecewise, for example `2x + 3 on [-2, 4]`.
+- **Curve comparison.** Samples are log-spaced on logarithmic axes. Sketches have a coverage requirement; parts of the curve
+  above or below the graph do not count. Targets can be piecewise, for example `2x + 3 on [-2, 4]`.
 - **Qualitative rules.** Examples are `shift right 2`, `increasing on [0, 5]`, `maximum at 3`, `root at -1`,
   `yintercept > 0`, `value at 2 = 5`, `slope on [0, 4] < 0`, `asymptote y = 0 right` and `param a > 0`.
 - **Bars and statistics.** Statistics are mean, median, quartiles, interquartile range, mode, variance, standard
@@ -167,6 +184,7 @@ readers, and a data table lists every value for exact typing.
 - The Moodle app is not supported. It shows its standard message for question types it cannot display. Attempts work in
   the browser.
 - Region boundaries are straight lines. Curved boundaries are graded on the shaded area only.
+- Values are stored with six decimals. An axis narrower than about 0.001 cannot be marked reliably; use larger units.
 - A question has at most 100 random variants, 50 elements of each kind, 10 boundaries and 40 bars.
 
 ## Roadmap

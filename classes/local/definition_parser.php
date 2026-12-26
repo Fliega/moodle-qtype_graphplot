@@ -18,6 +18,7 @@ declare(strict_types=1);
 
 namespace qtype_graphplot\local;
 
+use qtype_graphplot\grading\grader_base;
 use qtype_graphplot\math\expression;
 use qtype_graphplot\math\expression_exception;
 use qtype_graphplot\math\expression_parser;
@@ -356,13 +357,16 @@ final class definition_parser {
         if (is_nan($value)) {
             return false;
         }
+        // Sums such as 0.1 + 0.2 are a little off, and answers are rounded to six decimals.
+        $noise = 1e-9 * max(1.0, abs($target));
+        $edge = $tolerance + grader_base::ROUNDING;
         return match ($op) {
-            '=' => abs($value - $target) <= $tolerance,
-            '!=' => abs($value - $target) > $tolerance,
-            '<' => $value < $target,
-            '<=' => $value <= $target + $tolerance,
-            '>' => $value > $target,
-            '>=' => $value >= $target - $tolerance,
+            '=' => abs($value - $target) <= $edge,
+            '!=' => abs($value - $target) > $edge,
+            '<' => $value < $target - $noise,
+            '<=' => $value <= $target + $edge,
+            '>' => $value > $target + $noise,
+            '>=' => $value >= $target - $edge,
             default => false,
         };
     }
@@ -437,15 +441,17 @@ final class definition_parser {
      * @return array{index: int, value: float}
      */
     public function bar(string $text, array $labels): array {
-        $parts = self::split_comparison($text);
-        if ($parts === null || $parts[1] !== '=') {
+        // The last sign counts, because labels such as "<18" or "p=0.05" hold signs of their own.
+        $sign = strrpos($text, '=');
+        if ($sign === false) {
             throw new expression_exception('errorbar', $text);
         }
-        $index = self::bar_index($parts[0], $labels);
+        $label = trim(substr($text, 0, $sign));
+        $index = self::bar_index($label, $labels);
         if ($index === null) {
-            throw new expression_exception('errorbarlabel', $parts[0]);
+            throw new expression_exception('errorbarlabel', $label);
         }
-        return ['index' => $index, 'value' => $this->number($parts[2])];
+        return ['index' => $index, 'value' => $this->number(substr($text, $sign + 1))];
     }
 
     /**

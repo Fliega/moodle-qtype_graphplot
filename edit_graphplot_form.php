@@ -102,9 +102,10 @@ class qtype_graphplot_edit_form extends question_edit_form {
         $mform->addElement('select', 'yscale', $str('yscale'), ['linear' => $str('scale_linear'), 'log' => $str('scale_log')]);
 
         $mform->addElement('text', 'xlabel', $str('xlabel'), ['size' => 30]);
-        $mform->setType('xlabel', PARAM_TEXT);
+        // The mapper cleans the texts: PARAM_TEXT would cut "n<30" at the sign.
+        $mform->setType('xlabel', PARAM_RAW_TRIMMED);
         $mform->addElement('text', 'ylabel', $str('ylabel'), ['size' => 30]);
-        $mform->setType('ylabel', PARAM_TEXT);
+        $mform->setType('ylabel', PARAM_RAW_TRIMMED);
         $mform->addHelpButton('xlabel', 'xlabel', 'qtype_graphplot');
 
         $mform->addElement(
@@ -203,7 +204,7 @@ class qtype_graphplot_edit_form extends question_edit_form {
         $mform->addElement('select', 'barchart', $str('barchart'), $charts);
         $mform->addHelpButton('barchart', 'barchart', 'qtype_graphplot');
         $mform->addElement('text', 'barlabels', $str('barlabels'), ['size' => 60]);
-        $mform->setType('barlabels', PARAM_TEXT);
+        $mform->setType('barlabels', PARAM_RAW_TRIMMED);
         $mform->addHelpButton('barlabels', 'barlabels', 'qtype_graphplot');
         $mform->addElement('text', 'barxvalues', $str('barxvalues'), ['size' => 60]);
         $mform->setType('barxvalues', PARAM_RAW_TRIMMED);
@@ -253,7 +254,7 @@ class qtype_graphplot_edit_form extends question_edit_form {
                 'targetnumbers' => ['helpbutton' => ['targetnumbers', 'qtype_graphplot']],
                 'targettol' => ['type' => PARAM_RAW_TRIMMED], 'targetouter' => ['type' => PARAM_RAW_TRIMMED],
                 'targetweight' => ['type' => PARAM_RAW_TRIMMED],
-                'targetfeedback' => ['type' => PARAM_TEXT, 'helpbutton' => ['targetfeedback', 'qtype_graphplot']],
+                'targetfeedback' => ['type' => PARAM_RAW_TRIMMED, 'helpbutton' => ['targetfeedback', 'qtype_graphplot']],
             ],
             'targetcount',
             'addtargets',

@@ -29,6 +29,7 @@ global $CFG;
 require_once($CFG->dirroot . '/question/type/rendererbase.php');
 
 use qtype_graphplot\local\graph;
+use qtype_graphplot\local\plain_text;
 use qtype_graphplot\local\variables;
 use qtype_graphplot\math\expression_exception;
 
@@ -105,7 +106,7 @@ class qtype_graphplot_renderer extends qtype_with_combined_feedback_renderer {
     ): array {
         $layers = [];
         foreach ($graph->layers() as $layer) {
-            $out = ['type' => $layer['type'], 'style' => $layer['style'], 'label' => format_string($layer['label'])];
+            $out = ['type' => $layer['type'], 'style' => $layer['style'], 'label' => plain_text::format($layer['label'])];
             if ($layer['type'] === 'function') {
                 $out['expr'] = $layer['expr']->source;
             } else if ($layer['type'] === 'vline') {
@@ -116,8 +117,8 @@ class qtype_graphplot_renderer extends qtype_with_combined_feedback_renderer {
             $layers[] = $out;
         }
         $axis = $graph->axis;
-        $axis['xlabel'] = format_string($axis['xlabel']);
-        $axis['ylabel'] = format_string($axis['ylabel']);
+        $axis['xlabel'] = plain_text::format($axis['xlabel']);
+        $axis['ylabel'] = plain_text::format($axis['ylabel']);
         $config = [
             'mode' => $graph->mode,
             'axis' => $axis,
@@ -142,7 +143,7 @@ class qtype_graphplot_renderer extends qtype_with_combined_feedback_renderer {
             $chart = $graph->chart();
             $labels = $chart === 'boxplot'
                 ? array_map(fn($l) => get_string('box_' . strtolower($l), 'qtype_graphplot'), graph::BOX_LABELS)
-                : array_map('format_string', $graph->bar_labels());
+                : array_map(fn($label) => plain_text::format($label), $graph->bar_labels());
             $config['bars'] = ['labels' => $labels, 'xvalues' => $graph->bar_xvalues(), 'chart' => $chart];
         }
         if (!empty($options->readonly) && ($options->correctness || $options->rightanswer || $options->feedback)) {
@@ -318,9 +319,8 @@ class qtype_graphplot_renderer extends qtype_with_combined_feedback_renderer {
                     'number' => $hasmarker ? $number : null,
                     'status' => $item['status'],
                     'statuslabel' => get_string('status' . $item['status'], 'qtype_graphplot'),
-                    'message' => format_string(
+                    'message' => plain_text::format(
                         variables::substitute($message, $question->values),
-                        true,
                         ['context' => $question->contextid ? context::instance_by_id($question->contextid) : null]
                     ),
                 ];

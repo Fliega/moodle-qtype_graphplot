@@ -2,6 +2,33 @@
 
 All notable changes to Graph plot are listed here.
 
+## 0.5.4-beta
+
+Marking. Marks of finished attempts change only when a teacher regrades them.
+
+- Sketches on logarithmic axes: a straight stroke was read as a curve between its two ends, so that right drawings could get
+  no marks.
+- Sketches of a curve that leaves the graph at the top or bottom lost marks for the part that nobody can draw.
+- Sketches that start a few pixels beside the axis failed the rules `yintercept`, `value`, `slope`, `increasing` and
+  `decreasing`.
+- Regions: cells exactly on a boundary were counted as wrong, and two regions that share a line needed it twice.
+- Answers exactly on the edge of a tolerance could count as outside, because answers are stored with six decimals.
+- Rules: a small allowed wobble was raised to the tolerance without a note.
+- The model answer of a region question shows all regions of the answer key. For curved boundaries, which cannot be drawn,
+  the answer key is listed and no wrong drawing is filled in.
+- Regrading with a changed question is refused when old answers no longer fit: another interaction mode, removed tools,
+  renamed parameters, inserted, moved or removed bars. Corrected labels and new bars at the end are fine.
+
+Display and editing.
+
+- Box plots and pie charts were missing in the preview of the editing form, and an error covered the form. In the review of
+  a box plot the right values were missing.
+- Axis labels, bar labels and feedback such as `n<30` or `p<0.05` were cut at the sign when saving. Texts that were
+  cut before have to be typed again. Bar labels such as `<18` can be used in the answer key.
+- Tolerances, limits and weights above 99999 are refused in the form. Before, saving ended with a database error.
+- The numbers in the markers of the review can be read in dark mode.
+- Expressions pasted with a non-breaking space are read.
+
 ## 0.5.3-beta
 
 - The data table of a question scrolls inside its own area on phones. Before, a table with several columns made the whole

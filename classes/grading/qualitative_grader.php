@@ -39,6 +39,12 @@ class qualitative_grader extends grader_base {
     /** @var int Samples used to scan the whole domain. */
     private const SCAN = 400;
 
+    /** @var int Steps across the graph, about one pixel each. */
+    private const PIXELS = 600;
+
+    /** @var int How many of these steps a stroke may end before the place that a rule looks at. */
+    private const REACH = 6;
+
     #[\Override]
     public function grade(graph $graph, array $state, array $targets): grading_result {
         $result = new grading_result();
@@ -85,11 +91,12 @@ class qualitative_grader extends grader_base {
      */
     public function check(graph $graph, array $state, \Closure $f, array $rule, float $tol, float $wobble): array {
         $at = static fn(float $x): ?array => is_nan($f($x)) ? null : [$x, $f($x)];
+        $near = $graph->mode === 'sketch' ? self::reaching($graph, $f) : $f;
         switch ($rule['kind']) {
             case 'increasing':
             case 'decreasing':
             case 'constant':
-                return [$this->trend($graph, $f, $rule['kind'], $rule['from'], $rule['to'], $wobble),
+                return [$this->trend($graph, $near, $rule['kind'], $rule['from'], $rule['to'], $wobble),
                     $at(($rule['from'] + $rule['to']) / 2)];
             case 'maximum':
             case 'minimum':
@@ -98,10 +105,10 @@ class qualitative_grader extends grader_base {
             case 'root':
                 return [$this->root($graph, $f, $rule['x'], $tol, $wobble), $at($rule['x'])];
             case 'value':
-                $y = $f($rule['x']);
+                $y = $near($rule['x']);
                 return [definition_parser::compare($y, $rule['op'], $rule['value'], $tol), $at($rule['x'])];
             case 'slope':
-                $slope = ($f($rule['to']) - $f($rule['from'])) / ($rule['to'] - $rule['from']);
+                $slope = ($near($rule['to']) - $near($rule['from'])) / ($rule['to'] - $rule['from']);
                 return [definition_parser::compare($slope, $rule['op'], $rule['value'], $tol), $at($rule['from'])];
             case 'asymptote':
                 return $this->asymptote($graph, $f, $rule['value'], $rule['side'], $tol);
@@ -112,6 +119,28 @@ class qualitative_grader extends grader_base {
                 return [$this->shift($graph, $f, $rule['direction'], $rule['amount'], $tol, $wobble), null];
         }
         return [false, null];
+    }
+
+    /**
+     * A sketched function that also has a value just beside the ends of its strokes.
+     *
+     * Hardly anybody starts a stroke exactly on the axis or on the edge of the graph.
+     *
+     * @param graph $graph the graph
+     * @param \Closure $f student function
+     * @return \Closure fn(float $x): float
+     */
+    private static function reaching(graph $graph, \Closure $f): \Closure {
+        return static function (float $x) use ($graph, $f): float {
+            $y = $f($x);
+            for ($pixel = 1; is_nan($y) && $pixel <= self::REACH; $pixel++) {
+                foreach ([1, -1] as $side) {
+                    $beside = $graph->beside($x, $side * $pixel / self::PIXELS);
+                    $y = is_nan($y) ? $f($beside) : $y;
+                }
+            }
+            return $y;
+        };
     }
 
     /**
@@ -164,7 +193,8 @@ class qualitative_grader extends grader_base {
         $window = max(2, (int)round(self::SCAN * 0.05));
         $n = count($xs);
         for ($i = 1; $i < $n - 1; $i++) {
-            if (is_nan($ys[$i]) || abs($xs[$i] - $x0) > $tol) {
+            // The samples can be further apart than the tolerance, most of all on a logarithmic axis.
+            if (is_nan($ys[$i]) || abs($xs[$i] - $x0) > max($tol, ($xs[$i + 1] - $xs[$i - 1]) / 2)) {
                 continue;
             }
             $lowest = $ys[$i];

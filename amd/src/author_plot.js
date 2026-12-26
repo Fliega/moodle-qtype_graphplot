@@ -31,9 +31,8 @@ import Pending from 'core/pending';
 import {getString, getStrings} from 'core/str';
 import {ExpressionError, functionOfX, parseNumber} from 'qtype_graphplot/expression';
 import {GraphEngine, cls, formatNumber, formatPair} from 'qtype_graphplot/graph_engine';
+import {drawBoxPlot, drawPie} from 'qtype_graphplot/local/charts';
 import Definitions from 'qtype_graphplot/local/definitions';
-import {drawBoxPlot} from 'qtype_graphplot/local/modes/boxplot';
-import {drawPie} from 'qtype_graphplot/local/modes/pie';
 import {drawLayers, drawTarget} from 'qtype_graphplot/local/overlay';
 
 /** @type {number} Wait this many milliseconds after typing before drawing again. */

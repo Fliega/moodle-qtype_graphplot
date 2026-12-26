@@ -26,8 +26,8 @@
 
 import {functionOfX} from 'qtype_graphplot/expression';
 import {cls, plainText} from 'qtype_graphplot/graph_engine';
+import {boxGeometry} from 'qtype_graphplot/local/charts';
 import {clipPolygon, lineInView, viewport} from 'qtype_graphplot/local/geometry';
-import {boxGeometry} from 'qtype_graphplot/local/modes/boxplot';
 
 /** @type {number} Columns and rows used to draw regions with curved boundaries. */
 const GRID = 120;

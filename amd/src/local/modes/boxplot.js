@@ -23,42 +23,8 @@
  */
 
 import Mode from 'qtype_graphplot/local/modes/base';
+import {boxGeometry, drawBoxPlot} from 'qtype_graphplot/local/charts';
 import {cls, formatNumber, plainText} from 'qtype_graphplot/graph_engine';
-
-/** @type {number} Narrower plots have the box on the left, so that the labels fit beside it. */
-const NARROW = 480;
-
-/**
- * Where the box goes: at most 160 pixels wide, centred or on the left of a narrow plot.
- *
- * @param {GraphEngine} engine the graph
- * @returns {{left: number, right: number, centre: number, width: number}}
- */
-export const boxGeometry = (engine) => {
-    const width = Math.max(40, Math.min(160, engine.plot.width * 0.4));
-    const centre = engine.plot.left + (engine.plot.width < NARROW ? width / 2 + 12 : engine.plot.width / 2);
-    return {left: centre - width / 2, right: centre + width / 2, centre, width};
-};
-
-/**
- * Draw a box plot: whiskers from the minimum to Q1 and from Q3 to the maximum, the box and the median.
- *
- * @param {GraphEngine} engine the graph
- * @param {number[]} values minimum, Q1, median, Q3 and maximum
- * @param {string} names extra class names without prefix
- */
-export const drawBoxPlot = (engine, values, names = '') => {
-    const {left, width, centre} = boxGeometry(engine);
-    const [min, q1, median, q3, max] = values.map((value) => engine.toY(engine.clamp('y', value)));
-    const line = (x1, x2, y1, y2, kind) => engine.element('line', {x1, x2, y1, y2, 'class': cls(kind + names)}, engine.plotarea);
-    line(centre, centre, min, q1, 'whisker');
-    line(centre, centre, q3, max, 'whisker');
-    line(centre - width / 4, centre + width / 4, min, min, 'whisker');
-    line(centre - width / 4, centre + width / 4, max, max, 'whisker');
-    const box = {x: left, width, y: Math.min(q1, q3), height: Math.max(1, Math.abs(q1 - q3)), 'class': cls('box' + names)};
-    engine.element('rect', box, engine.plotarea);
-    line(left, left + width, median, median, 'whisker box-median');
-};
 
 /**
  * Box plot mode. The answer holds the five values in ascending order; handle keys are b:index.
