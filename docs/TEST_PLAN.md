@@ -134,6 +134,8 @@ Expected marks in the preview of the question named.
   stay with their bars. (automatic)
 - [ ] TP-64 Insert a bar at the front, or change the interaction mode, and regrade. It is refused with an explanation.
   (automatic)
+- [ ] TP-69 Allow one more tool in question 1 and remove a tool from another points question, then regrade the whole quiz. The first
+  is regraded, the second keeps its marks and is named with the reason, all other questions are regraded. No error page.
 - [ ] TP-65 Duplicate the quiz. The copy has 16 questions and no attempts.
 - [ ] TP-66 Back up the course with users and restore it twice as a new course. Attempts, marks and drawings are the same.
   (automatic)

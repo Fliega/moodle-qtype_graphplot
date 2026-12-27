@@ -17,7 +17,8 @@ Marking. Marks of finished attempts change only when a teacher regrades them.
 - The model answer of a region question shows all regions of the answer key. For curved boundaries, which cannot be drawn,
   the answer key is listed and no wrong drawing is filled in.
 - Regrading with a changed question is refused when old answers no longer fit: another interaction mode, removed tools,
-  renamed parameters, inserted, moved or removed bars. Corrected labels and new bars at the end are fine.
+  renamed parameters, inserted, moved or removed bars. Corrected labels, new bars at the end, new tools
+  and new parameters are fine.
 
 Display and editing.
 

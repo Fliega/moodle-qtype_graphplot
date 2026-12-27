@@ -96,7 +96,7 @@ cannot be changed.
 
 | What | How much, version 0.5.4-beta |
 | --- | --- |
-| Unit tests | 178 tests with 998 checks on Moodle 5.3 (PostgreSQL and MariaDB) and Moodle 4.5 (PostgreSQL) |
+| Unit tests | 190 tests with 1,019 checks on Moodle 5.3 (PostgreSQL and MariaDB) and Moodle 4.5 (PostgreSQL) |
 | Browser tests | 11 scenarios with 122 steps in Chrome on Moodle 5.3 |
 | Marks | 1,275 marks at and around the tolerances compared with an own calculation, for all interaction modes; 4,093 expressions read by the browser and by the server and compared |
 | Trial with realistic data | 300 students, 16 questions of all modes, two quizzes with 300 attempts each: marks, reports, regrading, backup and two restores, copy, course reset and deletion of personal data |

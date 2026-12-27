@@ -175,35 +175,81 @@ final class question_test extends \advanced_testcase {
     }
 
     /**
-     * Regrading with another version is refused when the stored answers would mean something else.
+     * Changes of a question between two versions.
+     *
+     * @return array[] Question, property of the initial state, its value before and after, and whether regrading is possible.
      */
-    public function test_regrade_with_other_version(): void {
+    public static function versions_provider(): array {
+        $same = fn(array $params): array => $params;
+        $more = fn(array $params): array => [...$params, ['name' => 'b'] + $params[0]];
+        $renamed = fn(array $params): array => [['name' => 'g'] + $params[0], $params[1]];
+        return [
+            'corrected label' => ['bars', 'labels', 'A, B, C', 'A, B2, C', true],
+            'bar added at the end' => ['bars', 'labels', 'A, B, C', 'A, B, C, D', true],
+            'last bar removed' => ['bars', 'labels', 'A, B, C, D', 'A, B, C', false],
+            'bars moved' => ['bars', 'labels', 'A, B, C', 'B, A, C', false],
+            'bar inserted' => ['bars', 'labels', 'A, B, C', 'A, X, B, C', false],
+            'slice added' => ['pie', 'labels', 'Rent, Food, Savings', 'Rent, Food, Savings, Other', false],
+            'another chart' => ['bars', 'chart', 'bars', 'pie', false],
+            'tool added' => ['points', 'pointtools', 'point,vector', 'point,vector,ray', true],
+            'tool removed' => ['points', 'pointtools', 'point,vector', 'point', false],
+            'parameter added' => ['curve', 'params', $same, $more, true],
+            'parameter removed' => ['curve', 'params', $more, $same, false],
+            'parameter renamed' => ['curve', 'params', $same, $renamed, false],
+        ];
+    }
+
+    /**
+     * Regrading with another version is refused when the stored answers would mean something else, and works in all other cases.
+     *
+     * The report asks the usage first and then regrades. Both have to come to the same result.
+     *
+     * @dataProvider versions_provider
+     * @param string $which test question name
+     * @param string $field property of the initial state
+     * @param string|\Closure $before its value in the version that was answered, or a change of the value
+     * @param string|\Closure $after the same for the new version
+     * @param bool $possible whether the answer still fits
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('versions_provider')]
+    public function test_regrade_with_other_version(string $which, string $field, $before, $after, bool $possible): void {
         $this->resetAfterTest();
-        $check = function (string $which, \Closure $change): bool {
-            $old = $this->start($which);
-            $new = \test_question_maker::make_question('graphplot', $which);
-            $change($new);
-            return $new->validate_can_regrade_with_other_version($old) === null;
-        };
-        $labels = fn(string $text) => function ($q) use ($text): void {
-            $q->initialstate['labels'] = $text;
-        };
-        // Harmless: another answer key, a corrected label, a new bar at the end, one more tool.
-        $this->assertTrue($check('bars', function ($q): void {
-            $q->targets = array_slice($q->targets, 1);
-        }));
-        $this->assertTrue($check('bars', $labels('A, B2, C')));
-        $this->assertTrue($check('bars', $labels('A, B, C, D')));
-        $this->assertTrue($check('points', fn($q) => $q->initialstate['pointtools'] = 'point,vector,ray'));
-        // Bars moved, inserted or removed.
-        $this->assertFalse($check('bars', $labels('B, A, C')));
-        $this->assertFalse($check('bars', $labels('A, X, B, C')));
-        $this->assertFalse($check('bars', $labels('A, B')));
-        $this->assertFalse($check('pie', $labels('Rent, Food, Savings, Other')));
-        $this->assertFalse($check('bars', fn($q) => $q->initialstate['chart'] = 'pie'));
-        $this->assertFalse($check('points', fn($q) => $q->initialstate['pointtools'] = 'point'));
-        $this->assertFalse($check('curve', fn($q) => $q->initialstate['params'][0]['name'] = 'g'));
-        $this->assertFalse($check('sketch', fn($q) => $q->plotmode = 'curve'));
+        $this->setAdminUser();
+        $old = \test_question_maker::make_question('graphplot', $which);
+        $change = fn($to, $value) => $to instanceof \Closure ? $to($value) : $to;
+        $old->initialstate[$field] = $change($before, $old->initialstate[$field] ?? null);
+        $new = \test_question_maker::make_question('graphplot', $which);
+        $new->initialstate[$field] = $change($after, $new->initialstate[$field] ?? null);
+
+        $quba = \question_engine::make_questions_usage_by_activity('qtype_graphplot', \context_system::instance());
+        $quba->set_preferred_behaviour('deferredfeedback');
+        $slot = $quba->add_question($old, 1);
+        $quba->start_question($slot);
+        $response = $old->get_correct_response();
+        $quba->process_action($slot, $response);
+        $quba->finish_question($slot);
+
+        $message = $quba->validate_can_regrade_with_other_version($slot, $new);
+        if ($possible) {
+            $this->assertNull($message);
+        } else {
+            $this->assertNotEmpty($message);
+            $this->expectException(\coding_exception::class);
+        }
+        $quba->regrade_question($slot, true, null, $new);
+        $this->assertSame($new, $quba->get_question($slot));
+        $this->assertSame($response['answer'], $quba->get_question_attempt($slot)->get_last_qt_var('answer'));
+        $this->assertGreaterThan(0, $quba->get_question_fraction($slot));
+    }
+
+    /**
+     * An answer never fits another kind of graph.
+     */
+    public function test_regrade_with_other_mode(): void {
+        $this->resetAfterTest();
+        $new = \test_question_maker::make_question('graphplot', 'sketch');
+        $new->plotmode = 'curve';
+        $this->assertNotNull($this->start('sketch')->validate_can_regrade_with_other_version($new));
     }
 
     /**

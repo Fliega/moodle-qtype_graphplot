@@ -145,8 +145,9 @@ class qtype_graphplot_question extends question_graded_automatically {
         if ($this->plotmode !== $otherversion->plotmode) {
             return get_string('cannotregrademode', 'qtype_graphplot');
         }
-        $new = $this->get_graph();
-        $old = $otherversion->get_graph();
+        // This is the version that was answered, the other one is the version to mark with.
+        $old = $this->get_graph();
+        $new = $otherversion->get_graph();
         if ($this->plotmode === 'points' && array_diff($old->point_tools(), $new->point_tools())) {
             return get_string('cannotregradetools', 'qtype_graphplot');
         }
@@ -159,13 +160,26 @@ class qtype_graphplot_question extends question_graded_automatically {
         return null;
     }
 
+    #[\Override]
+    public function update_attempt_state_data_for_new_version(
+        question_attempt_step $oldstep,
+        question_definition $oldquestion
+    ) {
+        // The parent asks the new version about the old one. Here it matters which of them was answered.
+        $message = $oldquestion->validate_can_regrade_with_other_version($this);
+        if ($message !== null) {
+            throw new coding_exception($message);
+        }
+        return $oldstep->get_qt_data();
+    }
+
     /**
      * Whether the bars of another version are still at their places.
      *
      * Heights are stored by position. A label may be corrected and bars may be added at the end.
      *
      * @param graph $old graph of the version that was answered
-     * @param graph $new graph of this version
+     * @param graph $new graph of the version to mark with
      * @return bool
      */
     private function same_bars(graph $old, graph $new): bool {
