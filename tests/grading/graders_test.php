@@ -267,4 +267,93 @@ final class graders_test extends \advanced_testcase {
         $this->assertNull(region_grader::clip($graph, [10, 10, 10, 11]));
         $this->assertEquals([[-5.0, 0.0], [5.0, 0.0]], region_grader::clip($graph, [0, 0, 1, 0]));
     }
+
+    /**
+     * Values exactly on the edge of a tolerance count as inside, also when the computer is a little off.
+     */
+    public function test_edges_of_tolerances(): void {
+        $this->assertSame(1.0, grader_base::linear_score(abs(0.4 - 0.3), 0.1, 0.1));
+        $this->assertSame(1.0, grader_base::linear_score(abs(round(M_PI / 3, 6) - M_PI / 3), 0, 0));
+        $this->assertSame(0.0, grader_base::linear_score(0.101, 0.1, 0.1));
+
+        $graph = new graph('points', self::AXIS, [], []);
+        $state = $graph->normalise_state(['points' => [[M_PI / 3, sqrt(2)]]]);
+        $targets = [self::target(0, 'point', '(pi/3, sqrt(2))', 0, 0)];
+        $this->assertSame(1.0, (new coordinate_grader())->grade($graph, $state, $targets)->get_fraction());
+
+        $graph = new graph('bars', ['ymin' => '0', 'ymax' => '5'], ['labels' => 'A, B'], []);
+        $state = $graph->normalise_state(['bars' => [0.1, 0.2]]);
+        $targets = [
+            self::target(0, 'stat', 'total <= 0.3', 0, 0),
+            self::target(1, 'stat', 'total > 0.3', 0, 0),
+            self::target(2, 'stat', 'total = 0.3', 0, 0),
+        ];
+        $result = (new stats_grader())->grade($graph, $state, $targets);
+        $this->assertSame([1.0, 0.0, 1.0], array_column($result->get_items(), 'score'));
+    }
+
+    /**
+     * Nobody can sketch the part of a curve that lies outside of the graph.
+     */
+    public function test_curve_leaves_the_graph(): void {
+        $graph = new graph('sketch', ['xmin' => '-10', 'xmax' => '10', 'ymin' => '-10', 'ymax' => '10'], [], []);
+        $targets = [self::target(0, 'equation', 'x^2 - 4', 0.5, 2)];
+        $stroke = array_map(fn($x) => [$x, $x ** 2 - 4], range(-3.7, 3.7, 0.1));
+        $grader = new curve_grader();
+        $right = $graph->normalise_state(['strokes' => [$stroke]]);
+        $this->assertSame(1.0, $grader->grade($graph, $right, $targets)->get_fraction());
+        // Half of the visible part is still not enough.
+        $half = $graph->normalise_state(['strokes' => [array_slice($stroke, 37)]]);
+        $this->assertEqualsWithDelta(0.5263, $grader->grade($graph, $half, $targets)->get_fraction(), 0.001);
+    }
+
+    /**
+     * A stroke is straight on the screen, also on logarithmic axes.
+     */
+    public function test_sketch_on_logarithmic_axes(): void {
+        $grader = new curve_grader();
+        $log = ['xmin' => '1', 'xmax' => '10000', 'ymin' => '0.1', 'ymax' => '1000', 'xscale' => 'log', 'yscale' => 'log'];
+        $graph = new graph('sketch', $log, [], []);
+        $state = $graph->normalise_state(['strokes' => [[[1, 1000], [10000, 0.1]]]]);
+        $this->assertEqualsWithDelta(10, $graph->student_function($state)(100), 1e-9);
+        $result = $grader->grade($graph, $state, [self::target(0, 'equation', '1000/x', 0.5, 2)]);
+        $this->assertSame(1.0, $result->get_fraction());
+
+        // Growth over time: only the y axis is logarithmic, then only the x axis.
+        $growth = new graph('sketch', ['xmin' => '0', 'xmax' => '10', 'ymin' => '1', 'ymax' => '2000', 'yscale' => 'log'], [], []);
+        $state = $growth->normalise_state(['strokes' => [[[0, 1], [10, 1024]]]]);
+        $result = $grader->grade($growth, $state, [self::target(0, 'equation', '2^x', 0.5, 2)]);
+        $this->assertSame(1.0, $result->get_fraction());
+        $slow = new graph('sketch', ['xmin' => '1', 'xmax' => '1000', 'ymin' => '-1', 'ymax' => '5', 'xscale' => 'log'], [], []);
+        $state = $slow->normalise_state(['strokes' => [[[1, 0], [1000, 3]]]]);
+        $result = $grader->grade($slow, $state, [self::target(0, 'equation', 'log10(x)', 0.05, 0.2)]);
+        $this->assertSame(1.0, $result->get_fraction());
+    }
+
+    /**
+     * Regions whose boundaries run through the centres of the grid cells, and regions that share boundaries.
+     */
+    public function test_region_on_the_grid(): void {
+        $graph = new graph('region', self::AXIS, [], []);
+        $grader = new region_grader();
+        $strip = [self::target(0, 'region', 'y >= x and y <= x + 1', 0.9, 0.5)];
+        $lines = [[-5, -5, 5, 5, 0], [-5, -4, 4, 5, 0]];
+        $result = $grader->grade($graph, ['boundaries' => $lines, 'shaded' => [[0, 0.5]]], $strip);
+        $this->assertSame(1.0, $result->get_fraction());
+        $result = $grader->grade($graph, ['boundaries' => $lines, 'shaded' => [[0, 3]]], $strip);
+        $this->assertSame(0.0, $result->get_items()[0]['score']);
+
+        $quarters = [
+            self::target(0, 'region', 'x > 0 and y > 0', 0.9, 0.5),
+            self::target(1, 'region', '-x > 0 and y <= 0', 0.9, 0.5),
+        ];
+        $cross = ['boundaries' => [[0, -5, 0, 5, 1], [-5, 0, 5, 0, 1]], 'shaded' => [[2, 2], [-2, -2]]];
+        $result = $grader->grade($graph, $cross, $quarters);
+        $this->assertCount(3, $result->get_items());
+        $this->assertSame(1.0, $result->get_fraction());
+        // The horizontal line is dashed for one region and solid for the other, the vertical one is always dashed.
+        $cross['boundaries'][0][4] = 0;
+        $cross['boundaries'][1][4] = 0;
+        $this->assertSame([1.0, 0.5, 1.0], array_column($grader->grade($graph, $cross, $quarters)->get_items(), 'score'));
+    }
 }

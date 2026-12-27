@@ -173,4 +173,101 @@ final class question_test extends \advanced_testcase {
         $this->assertNull($q->get_model_state());
         $this->assertSame([], $q->get_correct_response());
     }
+
+    /**
+     * Changes of a question between two versions.
+     *
+     * @return array[] Question, property of the initial state, its value before and after, and whether regrading is possible.
+     */
+    public static function versions_provider(): array {
+        $same = fn(array $params): array => $params;
+        $more = fn(array $params): array => [...$params, ['name' => 'b'] + $params[0]];
+        $renamed = fn(array $params): array => [['name' => 'g'] + $params[0], $params[1]];
+        return [
+            'corrected label' => ['bars', 'labels', 'A, B, C', 'A, B2, C', true],
+            'bar added at the end' => ['bars', 'labels', 'A, B, C', 'A, B, C, D', true],
+            'last bar removed' => ['bars', 'labels', 'A, B, C, D', 'A, B, C', false],
+            'bars moved' => ['bars', 'labels', 'A, B, C', 'B, A, C', false],
+            'bar inserted' => ['bars', 'labels', 'A, B, C', 'A, X, B, C', false],
+            'slice added' => ['pie', 'labels', 'Rent, Food, Savings', 'Rent, Food, Savings, Other', false],
+            'another chart' => ['bars', 'chart', 'bars', 'pie', false],
+            'tool added' => ['points', 'pointtools', 'point,vector', 'point,vector,ray', true],
+            'tool removed' => ['points', 'pointtools', 'point,vector', 'point', false],
+            'parameter added' => ['curve', 'params', $same, $more, true],
+            'parameter removed' => ['curve', 'params', $more, $same, false],
+            'parameter renamed' => ['curve', 'params', $same, $renamed, false],
+        ];
+    }
+
+    /**
+     * Regrading with another version is refused when the stored answers would mean something else, and works in all other cases.
+     *
+     * The report asks the usage first and then regrades. Both have to come to the same result.
+     *
+     * @dataProvider versions_provider
+     * @param string $which test question name
+     * @param string $field property of the initial state
+     * @param string|\Closure $before its value in the version that was answered, or a change of the value
+     * @param string|\Closure $after the same for the new version
+     * @param bool $possible whether the answer still fits
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('versions_provider')]
+    public function test_regrade_with_other_version(string $which, string $field, $before, $after, bool $possible): void {
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $old = \test_question_maker::make_question('graphplot', $which);
+        $change = fn($to, $value) => $to instanceof \Closure ? $to($value) : $to;
+        $old->initialstate[$field] = $change($before, $old->initialstate[$field] ?? null);
+        $new = \test_question_maker::make_question('graphplot', $which);
+        $new->initialstate[$field] = $change($after, $new->initialstate[$field] ?? null);
+
+        $quba = \question_engine::make_questions_usage_by_activity('qtype_graphplot', \context_system::instance());
+        $quba->set_preferred_behaviour('deferredfeedback');
+        $slot = $quba->add_question($old, 1);
+        $quba->start_question($slot);
+        $response = $old->get_correct_response();
+        $quba->process_action($slot, $response);
+        $quba->finish_question($slot);
+
+        $message = $quba->validate_can_regrade_with_other_version($slot, $new);
+        if ($possible) {
+            $this->assertNull($message);
+        } else {
+            $this->assertNotEmpty($message);
+            $this->expectException(\coding_exception::class);
+        }
+        $quba->regrade_question($slot, true, null, $new);
+        $this->assertSame($new, $quba->get_question($slot));
+        $this->assertSame($response['answer'], $quba->get_question_attempt($slot)->get_last_qt_var('answer'));
+        $this->assertGreaterThan(0, $quba->get_question_fraction($slot));
+    }
+
+    /**
+     * An answer never fits another kind of graph.
+     */
+    public function test_regrade_with_other_mode(): void {
+        $this->resetAfterTest();
+        $new = \test_question_maker::make_question('graphplot', 'sketch');
+        $new->plotmode = 'curve';
+        $this->assertNotNull($this->start('sketch')->validate_can_regrade_with_other_version($new));
+    }
+
+    /**
+     * The model answer of a region: every part of it is shaded, and there is none for curved boundaries.
+     */
+    public function test_model_of_regions(): void {
+        $this->resetAfterTest();
+        $q = $this->start('region');
+        $target = fn(int $i, string $def) => new local\target($i, 'region', $def, 0.9, 0.5, 1);
+        $q->targets = [$target(0, 'x > 0 and y > 0'), $target(1, 'x < 0 and y < 0')];
+        $correct = $q->get_correct_response();
+        $state = json_decode($correct['answer'], true);
+        $this->assertCount(2, $state['boundaries']);
+        $this->assertCount(2, $state['shaded']);
+        $this->assertEqualsWithDelta(1.0, $q->grade_response($correct)[0], 1e-9);
+
+        $q = $this->start('region');
+        $q->targets = [$target(0, 'y >= x^2')];
+        $this->assertSame([], $q->get_correct_response());
+    }
 }

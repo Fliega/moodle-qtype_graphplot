@@ -62,8 +62,15 @@ class region_grader extends grader_base {
         $lines = [];
         foreach ($regions as [$target, $inequalities]) {
             foreach ($inequalities as $ineq) {
-                if ($ineq['linear'] !== null) {
-                    $lines[] = [$target, $ineq];
+                if ($ineq['linear'] === null) {
+                    continue;
+                }
+                // Regions that touch share a boundary, and nobody draws the same line twice.
+                $line = self::line_key($ineq['linear']);
+                if (!isset($lines[$line])) {
+                    $lines[$line] = [$target, $ineq];
+                } else if ($lines[$line][1]['strict'] !== $ineq['strict']) {
+                    $lines[$line][1]['anystyle'] = true;
                 }
             }
         }
@@ -130,6 +137,20 @@ class region_grader extends grader_base {
             }
             return false;
         };
+        $target = [];
+        foreach ($regions as $inequalities) {
+            $target = array_merge($target, array_filter(array_column($inequalities, 'linear')));
+        }
+        $drawn = graph::boundary_lines($state);
+        $on = static function (array $lines, float $x, float $y): bool {
+            foreach ($lines as [$a, $b, $c]) {
+                if (abs($a * $x + $b * $y + $c) <= 2 * self::ROUNDING * hypot($a, $b)) {
+                    return true;
+                }
+            }
+            return false;
+        };
+        $onedge = static fn(float $x, float $y): bool => $on($target, $x, $y) && $on($drawn, $x, $y);
         $both = 0;
         $either = 0;
         $w = $graph->width() / $n;
@@ -140,6 +161,10 @@ class region_grader extends grader_base {
                 $y = $graph->axis['ymin'] + ($j + 0.5) * $h;
                 $t = $inside($x, $y);
                 $s = $shaded($x, $y);
+                if ($t !== $s && $onedge($x, $y)) {
+                    // Which side of its own line a cell centre falls on is a matter of rounding.
+                    continue;
+                }
                 if ($t && $s) {
                     $both++;
                 }
@@ -149,6 +174,22 @@ class region_grader extends grader_base {
             }
         }
         return $either === 0 ? 1.0 : $both / $either;
+    }
+
+    /**
+     * A text that is the same for every way of writing one line.
+     *
+     * @param float[] $line coefficients [a, b, c] of ax + by + c = 0
+     * @return string
+     */
+    private static function line_key(array $line): string {
+        [$a, $b, $c] = $line;
+        $norm = hypot($a, $b);
+        if ($a < -1e-9 * $norm || (abs($a) <= 1e-9 * $norm && $b < 0)) {
+            $norm = -$norm;
+        }
+        // Adding zero turns -0 into 0.
+        return implode(' ', array_map(fn($part) => round($part / $norm, 6) + 0.0, [$a, $b, $c]));
     }
 
     /**
@@ -180,7 +221,7 @@ class region_grader extends grader_base {
             foreach ($ends as [$x, $y]) {
                 $d = max($d, abs($a * $x + $b * $y + $c) / $norm);
             }
-            if ($d <= $tolerance && ($best === null || $d < $best[1])) {
+            if ($d <= $tolerance + self::ROUNDING && ($best === null || $d < $best[1])) {
                 $best = [$i, $d];
             }
         }
@@ -188,7 +229,7 @@ class region_grader extends grader_base {
             return [0.0, null, 'boundarymissing'];
         }
         $dashed = !empty($boundaries[$best[0]][4]);
-        if ($dashed === $ineq['strict']) {
+        if ($dashed === $ineq['strict'] || !empty($ineq['anystyle'])) {
             return [1.0, $best[0], 'boundaryok'];
         }
         return [0.5, $best[0], $ineq['strict'] ? 'boundaryshouldbedashed' : 'boundaryshouldbesolid'];

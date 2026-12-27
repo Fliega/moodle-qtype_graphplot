@@ -176,4 +176,36 @@ final class form_test extends \advanced_testcase {
         $this->assertFalse(validator::valid_name('1a'));
         $this->assertFalse(validator::valid_name(str_repeat('a', 33)));
     }
+
+    /**
+     * Texts with a comparison sign are kept, tags are not.
+     */
+    public function test_texts_with_signs(): void {
+        $this->resetAfterTest();
+        $form = $this->form('bars');
+        $form->xlabel = 'p<0.05 <script>alert(1)</script>';
+        $form->barlabels = '<18, 18-30, n>30';
+        $form->targettype = ['bar', 'bar', 'bar'];
+        $form->targetdef = ['<18 = 1', '18-30 = 3', '#3 = 2'];
+        $form->targetfeedback = ['Too high if n<30.', '', ''];
+        $this->assertSame([], validator::validate($form));
+        $packed = form_mapper::pack($form);
+        $this->assertSame('p<0.05 alert(1)', $packed['axisconfig']['xlabel']);
+        $this->assertSame('<18, 18-30, n>30', $packed['initialstate']['labels']);
+        $this->assertSame('Too high if n<30.', $packed['targets'][0]->feedback);
+        $this->assertSame('p&lt;0.05 &amp; more', plain_text::format('p<0.05 & <b>more</b>'));
+    }
+
+    /**
+     * The limit of a rule is the allowed wobble. It has nothing to do with the tolerance.
+     */
+    public function test_limit_of_a_rule(): void {
+        $this->resetAfterTest();
+        $form = $this->form('rules');
+        $form->targettol[1] = '0.5';
+        $form->targetouter[1] = '0.1';
+        $this->assertSame(0.1, json_decode(form_mapper::pack($form)['targets'][1]->targetdata, true)['outer']);
+        $form->targetweight[1] = '1000000';
+        $this->assertArrayHasKey('targetweight[1]', validator::validate($form));
+    }
 }

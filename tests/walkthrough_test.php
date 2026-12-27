@@ -93,6 +93,23 @@ final class walkthrough_test extends \qbehaviour_walkthrough_test_base {
     }
 
     /**
+     * Labels and feedback with comparison signs reach the page in full.
+     */
+    public function test_texts_with_signs(): void {
+        $q = \test_question_maker::make_question('graphplot', 'bars');
+        $q->initialstate['labels'] = '<18, 18-30, n>30';
+        $q->axisconfig['xlabel'] = 'p<0.05 & more';
+        $q->targets = [new local\target(0, 'bar', '<18 = 1', 0.25, 1, 1, 'Too high if n<30.')];
+        $this->start_attempt_at_question($q, 'deferredfeedback', 1);
+        $this->process_submission(['answer' => json_encode(['bars' => [4, 0, 0]])]);
+        $config = $this->widget_config();
+        $this->assertSame(['&lt;18', '18-30', 'n&gt;30'], $config['bars']['labels']);
+        $this->assertSame('p&lt;0.05 &amp; more', $config['axis']['xlabel']);
+        $this->quba->finish_all_questions();
+        $this->check_current_output(new \question_pattern_expectation('/Too high if n&lt;30\./'));
+    }
+
+    /**
      * Deferred feedback: the review shows the answer key and the callouts.
      */
     public function test_deferred_review(): void {

@@ -20,6 +20,9 @@ Feature: Edit a graph plot question
     And the following "questions" exist:
       | questioncategory | qtype     | name          | template |
       | Test questions   | graphplot | graphplot-001 | points   |
+      | Test questions   | graphplot | graphplot-box | boxplot  |
+      | Test questions   | graphplot | graphplot-pie | pie      |
+      | Test questions   | graphplot | graphplot-bar | bars     |
 
   Scenario: Edit a graph plot question and keep its answer key
     When I am on the "graphplot-001" "core_question > edit" page logged in as teacher
@@ -41,3 +44,32 @@ Feature: Edit a graph plot question
       | targetdef[0]  | (1, a + 1)           |
     And I press "id_submitbutton"
     And I should see "Edited graphplot-001"
+
+  @javascript
+  Scenario Outline: The preview in the form draws every kind of chart
+    When I am on the "<question>" "core_question > edit" page logged in as teacher
+    Then "//*[name()='svg']//*[contains(@class, '<shape>')]" "xpath_element" should exist
+    And I should not see "is not a function"
+
+    Examples:
+      | question      | shape                         |
+      | graphplot-box | qtype_graphplot-box-median    |
+      | graphplot-pie | qtype_graphplot-slice         |
+      | graphplot-bar | qtype_graphplot-bar           |
+
+  @javascript
+  Scenario: Labels and feedback keep their comparison signs
+    When I am on the "graphplot-bar" "core_question > edit" page logged in as teacher
+    And I set the following fields to these values:
+      | Question name     | Ages               |
+      | x-axis label      | Age (n<30, p<0.05) |
+      | Bar labels        | <18, B, C          |
+      | targetdef[0]      | <18 = 1            |
+      | targetfeedback[0] | Too high if n<30.  |
+    And I press "id_submitbutton"
+    And I am on the "Ages" "core_question > edit" page
+    Then the following fields match these values:
+      | x-axis label      | Age (n<30, p<0.05) |
+      | Bar labels        | <18, B, C          |
+      | targetdef[0]      | <18 = 1            |
+      | targetfeedback[0] | Too high if n<30.  |

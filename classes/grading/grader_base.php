@@ -27,6 +27,9 @@ namespace qtype_graphplot\grading;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 abstract class grader_base implements grader_interface {
+    /** @var float Allowance at the edge of a tolerance: answers are rounded to six decimals. */
+    public const ROUNDING = 1e-6;
+
     /**
      * Linear partial credit: 1 up to the inner tolerance, falling to 0 at the outer tolerance.
      *
@@ -39,7 +42,7 @@ abstract class grader_base implements grader_interface {
         if (is_nan($error)) {
             return 0.0;
         }
-        if ($error <= $inner + 1e-12) {
+        if ($error <= $inner + self::ROUNDING) {
             return 1.0;
         }
         if ($outer <= $inner || $error >= $outer) {

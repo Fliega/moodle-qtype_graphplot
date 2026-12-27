@@ -387,7 +387,7 @@
 }
 
 .qtype_graphplot-marker text {
-    fill: var(--bs-white, Canvas);
+    fill: #fff;
     font-size: 11px;
     font-weight: 700;
     text-anchor: middle;
@@ -468,4 +468,77 @@
         transition: none;
         animation: none;
     }
+}
+
+/*
+ * Classes of Bootstrap 5 that Moodle 4.5 does not have. Later versions define them with more weight, so nothing changes there.
+ */
+
+.qtype_graphplot-widget .text-body-secondary,
+.qtype_graphplot-author .text-body-secondary {
+    color: var(--bs-secondary-color, rgba(29, 33, 37, 0.75));
+}
+
+.qtype_graphplot-widget .fw-normal,
+.qtype_graphplot-author .fw-normal {
+    font-weight: 400;
+}
+
+.qtype_graphplot-widget .gap-2,
+.qtype_graphplot-author .gap-2,
+li.qtype_graphplot-callout {
+    gap: 0.5rem;
+}
+
+span.qtype_graphplot-marker-badge {
+    color: #fff;
+    background-color: var(--bs-danger, #ca3120);
+}
+
+:where(.qtype_graphplot-widget) .form-select,
+:where(.qtype_graphplot-author) .form-select {
+    display: block;
+    width: 100%;
+    padding: 0.375rem 2.25rem 0.375rem 0.75rem;
+    font-size: 1rem;
+    line-height: 1.5;
+    color: #1d2125;
+    appearance: none;
+    background-color: #fff;
+    background-image: linear-gradient(45deg, transparent 50%, #343a40 50%), linear-gradient(135deg, #343a40 50%, transparent 50%);
+    background-repeat: no-repeat;
+    background-position: right 1.05rem center, right 0.75rem center;
+    background-size: 0.3rem 0.3rem;
+    border: 1px solid #8f959e;
+    border-radius: 0.5rem;
+}
+
+:where(.qtype_graphplot-widget) .form-select:disabled,
+:where(.qtype_graphplot-author) .form-select:disabled {
+    background-color: var(--bs-secondary-bg, #e9ecef);
+}
+
+:where(.qtype_graphplot-widget) .form-select-sm,
+:where(.qtype_graphplot-author) .form-select-sm {
+    padding-top: 0.25rem;
+    padding-bottom: 0.25rem;
+    padding-left: 0.5rem;
+    font-size: 0.875rem;
+}
+
+:where(.qtype_graphplot-widget) .form-range,
+:where(.qtype_graphplot-author) .form-range {
+    width: 100%;
+    accent-color: #0f6cbf;
+}
+
+:where(.qtype_graphplot-widget, .qtype_graphplot-author) .caption-top {
+    caption-side: top;
+}
+
+.qtype_graphplot-widget .caption-top,
+.qtype_graphplot-author .caption-top {
+    font-size: inherit;
+    font-weight: inherit;
+    line-height: inherit;
 }

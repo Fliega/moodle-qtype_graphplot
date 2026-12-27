@@ -113,4 +113,38 @@ final class qualitative_grader_test extends \advanced_testcase {
         $shift = [new target(0, 'rule', 'shift left 3', 0.2, 0.2, 1)];
         $this->assertSame(1.0, $grader->grade($graph, $graph->normalise_state($line), $shift)->get_fraction());
     }
+
+    /**
+     * A turning point is found on a logarithmic axis, where the samples lie further apart than the tolerance.
+     */
+    public function test_extremum_on_logarithmic_axis(): void {
+        $axis = ['xmin' => '1', 'xmax' => '10000', 'xstep' => '1000', 'ymin' => '-10', 'ymax' => '10', 'xscale' => 'log'];
+        $params = [['name' => 'h', 'min' => 1, 'max' => 10000, 'step' => 0, 'value' => 1]];
+        $graph = new graph('curve', $axis, ['template' => '-10*(ln(x) - ln(h))^2', 'params' => $params], []);
+        $targets = [new target(0, 'rule', 'maximum at 5000', 0.5, 0.2, 1)];
+        foreach ([[5000, 1.0], [4000, 0.0]] as [$h, $expected]) {
+            $state = $graph->normalise_state(['params' => ['h' => $h]]);
+            $this->assertSame($expected, (new qualitative_grader())->grade($graph, $state, $targets)->get_fraction());
+        }
+    }
+
+    /**
+     * A stroke that starts a few pixels beside the axis still has a value at the axis.
+     */
+    public function test_stroke_beside_the_axis(): void {
+        $graph = new graph('sketch', ['xmin' => '0', 'xmax' => '10', 'ymin' => '-5', 'ymax' => '5'], [], []);
+        $targets = [
+            new target(0, 'rule', 'y-intercept = 3', 0.25, 0.25, 1),
+            new target(1, 'rule', 'decreasing on [0, 5]', 0, 0.1, 1),
+        ];
+        foreach ([[0.05, [1.0, 1.0]], [0.5, [0.0, 0.0]]] as [$start, $expected]) {
+            $state = $graph->normalise_state(['strokes' => [[[$start, 3 - $start / 2], [9, -1.5]]]]);
+            $result = (new qualitative_grader())->grade($graph, $state, $targets);
+            $this->assertSame($expected, array_column($result->get_items(), 'score'));
+        }
+        // The end of a rising stroke is no maximum.
+        $state = $graph->normalise_state(['strokes' => [[[0, 0], [5, 4]]]]);
+        $targets = [new target(0, 'rule', 'maximum at 5', 0.5, 0.1, 1)];
+        $this->assertSame(0.0, (new qualitative_grader())->grade($graph, $state, $targets)->get_fraction());
+    }
 }

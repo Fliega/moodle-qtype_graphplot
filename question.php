@@ -135,6 +135,68 @@ class qtype_graphplot_question extends question_graded_automatically {
         $this->results = [];
     }
 
+    #[\Override]
+    public function validate_can_regrade_with_other_version(question_definition $otherversion): ?string {
+        $message = parent::validate_can_regrade_with_other_version($otherversion);
+        if ($message !== null) {
+            return $message;
+        }
+        // The answers only make sense for the same kind of graph.
+        if ($this->plotmode !== $otherversion->plotmode) {
+            return get_string('cannotregrademode', 'qtype_graphplot');
+        }
+        // This is the version that was answered, the other one is the version to mark with.
+        $old = $this->get_graph();
+        $new = $otherversion->get_graph();
+        if ($this->plotmode === 'points' && array_diff($old->point_tools(), $new->point_tools())) {
+            return get_string('cannotregradetools', 'qtype_graphplot');
+        }
+        if ($this->plotmode === 'curve' && array_diff($old->param_names(), $new->param_names())) {
+            return get_string('cannotregradeparams', 'qtype_graphplot');
+        }
+        if ($this->plotmode === 'bars' && !$this->same_bars($old, $new)) {
+            return get_string('cannotregradebars', 'qtype_graphplot');
+        }
+        return null;
+    }
+
+    #[\Override]
+    public function update_attempt_state_data_for_new_version(
+        question_attempt_step $oldstep,
+        question_definition $oldquestion
+    ) {
+        // The parent asks the new version about the old one. Here it matters which of them was answered.
+        $message = $oldquestion->validate_can_regrade_with_other_version($this);
+        if ($message !== null) {
+            throw new coding_exception($message);
+        }
+        return $oldstep->get_qt_data();
+    }
+
+    /**
+     * Whether the bars of another version are still at their places.
+     *
+     * Heights are stored by position. A label may be corrected and bars may be added at the end.
+     *
+     * @param graph $old graph of the version that was answered
+     * @param graph $new graph of the version to mark with
+     * @return bool
+     */
+    private function same_bars(graph $old, graph $new): bool {
+        $before = $old->bar_labels();
+        $after = $new->bar_labels();
+        if ($old->chart() !== $new->chart() || count($after) < count($before)) {
+            return false;
+        }
+        foreach ($before as $i => $label) {
+            if ($after[$i] !== $label && in_array($label, $after, true)) {
+                return false;
+            }
+        }
+        // A share of a pie depends on all slices.
+        return $new->chart() !== 'pie' || count($after) === count($before);
+    }
+
     /**
      * The graph of this attempt.
      *
@@ -451,58 +513,93 @@ class qtype_graphplot_question extends question_graded_automatically {
     }
 
     /**
-     * Boundaries and a shaded point for the first region target.
+     * Boundaries and shaded points for the region targets.
      *
      * @param graph $graph the graph
-     * @return array|null
+     * @return array|null null when the region is empty or has a curved boundary, which students cannot draw
      */
     private function model_region(graph $graph): ?array {
+        $regions = [];
+        $boundaries = [];
         foreach ($this->targets as $t) {
             if ($t->type !== 'region') {
                 continue;
             }
             $inequalities = $graph->parser->region($t->definition);
-            $boundaries = [];
+            $regions[] = $inequalities;
             foreach ($inequalities as $ineq) {
                 if ($ineq['linear'] === null) {
+                    return null;
+                }
+                $boundary = $this->model_boundary($graph, $ineq);
+                if ($boundary !== null) {
+                    // Regions that touch share a boundary.
+                    $place = implode(' ', array_map(fn($value) => round($value, 6) + 0.0, array_slice($boundary, 0, 4)));
+                    $boundaries[$place] ??= $boundary;
+                }
+            }
+        }
+        // One shaded point, away from every line, in each part of the region that the boundaries cut out.
+        $boundaries = array_values($boundaries);
+        $lines = graph::boundary_lines(['boundaries' => $boundaries]);
+        $shaded = [];
+        $n = 40;
+        for ($i = 1; $i < $n; $i++) {
+            for ($j = 1; $j < $n; $j++) {
+                $x = $graph->axis['xmin'] + $graph->width() * $i / $n;
+                $y = $graph->axis['ymin'] + $graph->height() * $j / $n;
+                if (!$this->in_region($graph, $regions, $x, $y)) {
                     continue;
                 }
-                [$a, $b, $c] = $ineq['linear'];
-                // Two points on ax + by + c = 0.
-                if (abs($b) > abs($a)) {
-                    $p1 = [0.0, -$c / $b];
-                    $p2 = [1.0, -($c + $a) / $b];
-                } else {
-                    $p1 = [-$c / $a, 0.0];
-                    $p2 = [-($c + $b) / $a, 1.0];
-                }
-                $ends = \qtype_graphplot\grading\region_grader::clip($graph, [$p1[0], $p1[1], $p2[0], $p2[1]]);
-                if ($ends !== null) {
-                    $boundaries[] = [$ends[0][0], $ends[0][1], $ends[1][0], $ends[1][1], $ineq['strict'] ? 1 : 0];
-                }
+                $sides = implode(array_map(fn($line) => $line[0] * $x + $line[1] * $y + $line[2] >= 0 ? '+' : '-', $lines));
+                $shaded[$sides] ??= [$x, $y];
             }
-            // Find a point well inside the region for the shading.
-            $n = 40;
-            for ($i = 1; $i < $n; $i++) {
-                for ($j = 1; $j < $n; $j++) {
-                    $x = $graph->axis['xmin'] + $graph->width() * $i / $n;
-                    $y = $graph->axis['ymin'] + $graph->height() * $j / $n;
-                    $inside = true;
-                    foreach ($inequalities as $ineq) {
-                        $g = $ineq['g']->evaluate(['x' => $x, 'y' => $y] + $graph->values);
-                        if (is_nan($g) || !definition_parser::compare($g, $ineq['op'], 0, 0) || abs($g) < 1e-9) {
-                            $inside = false;
-                            break;
-                        }
-                    }
-                    if ($inside) {
-                        return ['boundaries' => $boundaries, 'shaded' => [[$x, $y]]];
-                    }
-                }
-            }
-            return null;
         }
-        return null;
+        return $shaded ? ['boundaries' => $boundaries, 'shaded' => array_values($shaded)] : null;
+    }
+
+    /**
+     * The boundary of a linear inequality across the graph.
+     *
+     * @param graph $graph the graph
+     * @param array $ineq parsed inequality with linear coefficients
+     * @return array|null [x1, y1, x2, y2, dashed], or null when the line misses the graph
+     */
+    private function model_boundary(graph $graph, array $ineq): ?array {
+        [$a, $b, $c] = $ineq['linear'];
+        // Two points on ax + by + c = 0.
+        if (abs($b) > abs($a)) {
+            $line = [0.0, -$c / $b, 1.0, -($c + $a) / $b];
+        } else {
+            $line = [-$c / $a, 0.0, -($c + $b) / $a, 1.0];
+        }
+        $ends = \qtype_graphplot\grading\region_grader::clip($graph, $line);
+        return $ends === null ? null : [$ends[0][0], $ends[0][1], $ends[1][0], $ends[1][1], $ineq['strict'] ? 1 : 0];
+    }
+
+    /**
+     * Whether a point lies in one of the regions and not on a boundary.
+     *
+     * @param graph $graph the graph
+     * @param array $regions each a list of inequalities
+     * @param float $x x coordinate
+     * @param float $y y coordinate
+     * @return bool
+     */
+    private function in_region(graph $graph, array $regions, float $x, float $y): bool {
+        $found = false;
+        foreach ($regions as $inequalities) {
+            $inside = true;
+            foreach ($inequalities as $ineq) {
+                $g = $ineq['g']->evaluate(['x' => $x, 'y' => $y] + $graph->values);
+                if (abs($g) < 1e-9) {
+                    return false;
+                }
+                $inside = $inside && definition_parser::compare($g, $ineq['op'], 0, 0);
+            }
+            $found = $found || $inside;
+        }
+        return $found;
     }
 
     #[\Override]

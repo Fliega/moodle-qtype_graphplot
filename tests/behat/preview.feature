@@ -21,6 +21,7 @@ Feature: Preview graph plot questions
       | questioncategory | qtype     | name          | template |
       | Test questions   | graphplot | graphplot-pts | points   |
       | Test questions   | graphplot | graphplot-bar | bars     |
+      | Test questions   | graphplot | graphplot-box | boxplot  |
 
   @javascript
   Scenario: Answer a bars question through the data table
@@ -62,3 +63,13 @@ Feature: Preview graph plot questions
     And I set the field with xpath "//input[@aria-label='Vector 1, End y']" to "3"
     And I press "Submit and finish"
     Then the state of "Plot the point" question is shown as "Correct"
+
+  @javascript
+  Scenario: The review of a box plot shows the right values beside the answer
+    When I am on the "graphplot-box" "core_question > preview" page logged in as teacher
+    And I set the field with xpath "//input[@aria-label='Median, Value']" to "6"
+    And I press "Submit and finish"
+    Then the state of "Draw the box plot" question is shown as "Partially correct"
+    And I should not see "is not a function"
+    And "//*[name()='svg']//*[contains(@class, 'qtype_graphplot-box-median')]" "xpath_element" should exist
+    And "//*[name()='svg']//*[contains(@class, 'qtype_graphplot-target')]" "xpath_element" should exist

@@ -23,86 +23,8 @@
  */
 
 import Mode from 'qtype_graphplot/local/modes/base';
+import {TOTAL, around, cumulative, drawPie, pieGeometry} from 'qtype_graphplot/local/charts';
 import {cls, formatNumber, plainText} from 'qtype_graphplot/graph_engine';
-
-/** @type {number} Total of all slices. */
-const TOTAL = 100;
-
-/**
- * Centre and radius of the pie in pixels.
- *
- * @param {GraphEngine} engine the graph
- * @returns {{cx: number, cy: number, r: number}}
- */
-export const pieGeometry = (engine) => {
-    const {left, top, width, height} = engine.plot;
-    return {cx: left + width / 2, cy: top + height / 2, r: Math.max(20, Math.min(width, height) / 2 - 30)};
-};
-
-/**
- * Pixel position at a share of the way round, clockwise from the top.
- *
- * @param {Object} geometry centre and radius
- * @param {number} geometry.cx centre column
- * @param {number} geometry.cy centre row
- * @param {number} share from 0 to 100
- * @param {number} radius distance from the centre in pixels
- * @returns {number[]}
- */
-const around = ({cx, cy}, share, radius) => {
-    const angle = 2 * Math.PI * share / TOTAL;
-    return [cx + radius * Math.sin(angle), cy - radius * Math.cos(angle)];
-};
-
-/**
- * Running totals before each slice, and the full total at the end.
- *
- * @param {number[]} shares slice sizes
- * @returns {number[]}
- */
-const cumulative = (shares) => shares.reduce((sums, share) => [...sums, sums[sums.length - 1] + share], [0]);
-
-/**
- * Draw a pie chart with its labels.
- *
- * @param {GraphEngine} engine the graph
- * @param {number[]} shares slice sizes in percent
- * @param {string[]} labels slice labels (formatted strings)
- * @param {Function} names class names of a slice, called with its number
- * @param {boolean} labelled whether to write the labels
- */
-export const drawPie = (engine, shares, labels, names, labelled = true) => {
-    const geometry = pieGeometry(engine);
-    const {cx, cy, r} = geometry;
-    const sums = cumulative(shares);
-    shares.forEach((share, i) => {
-        if (share <= 0) {
-            return;
-        }
-        const [x1, y1] = around(geometry, sums[i], r);
-        const [x2, y2] = around(geometry, sums[i + 1], r);
-        const d = share >= TOTAL - 1e-6
-            ? `M${cx - r} ${cy}a${r} ${r} 0 1 1 ${2 * r} 0a${r} ${r} 0 1 1 ${-2 * r} 0Z`
-            : `M${cx} ${cy}L${x1} ${y1}A${r} ${r} 0 ${share > TOTAL / 2 ? 1 : 0} 1 ${x2} ${y2}Z`;
-        engine.element('path', {d, 'class': cls(names(i))}, engine.plotarea);
-    });
-    if (!labelled) {
-        return;
-    }
-    shares.forEach((share, i) => {
-        // Small slices are labelled outside the pie.
-        const [x, y] = around(geometry, (sums[i] + sums[i + 1]) / 2, share < 8 ? r + 16 : r * 0.62);
-        const [name, size] = [plainText(labels[i]), `${formatNumber(share)} %`];
-        const text = engine.element('text', {x, y, 'text-anchor': 'middle', 'dominant-baseline': 'central',
-            'class': cls('slice-label')}, engine.top, `${name} ${size}`);
-        // In a small pie the labels of neighbouring slices would run into each other: use two lines.
-        if (share >= 8 && text.getComputedTextLength() > r * 0.9) {
-            text.textContent = '';
-            engine.element('tspan', {x, dy: '-0.6em'}, text, `${name} `);
-            engine.element('tspan', {x, dy: '1.2em'}, text, size);
-        }
-    });
-};
 
 /**
  * Pie chart mode. The answer holds the share of each slice; handle keys are s:index

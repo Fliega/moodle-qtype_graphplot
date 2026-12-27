@@ -33,6 +33,9 @@ use qtype_graphplot\math\expression_parser;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 final class validator {
+    /** @var int Largest weight or tolerance that fits into the database. */
+    private const MAX_NUMBER = 99999;
+
     /** @var array<string, string> Errors keyed by form element name. */
     private array $errors = [];
 
@@ -366,6 +369,9 @@ final class validator {
                         || form_mapper::optional_number($raw) < 0)
                 ) {
                     $this->error("{$numfield}[$i]", 'errornonnegative');
+                }
+                if ((form_mapper::optional_number($raw) ?? 0) > self::MAX_NUMBER) {
+                    $this->error("{$numfield}[$i]", 'errorbetween', ['min' => 0, 'max' => self::MAX_NUMBER]);
                 }
             }
             if ($type === 'region') {

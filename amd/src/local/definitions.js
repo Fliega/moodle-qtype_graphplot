@@ -309,18 +309,20 @@ export default class Definitions {
      * @returns {{index: number, value: number}}
      */
     bar(text, labels) {
-        const parts = splitComparison(text);
-        if (!parts || parts[1] !== '=') {
+        // The last sign counts, because labels such as "<18" or "p=0.05" hold signs of their own.
+        const sign = text.lastIndexOf('=');
+        if (sign < 0) {
             throw new ExpressionError('errorbar', text);
         }
-        const position = parts[0].match(/^#\s*(\d+)$/);
+        const name = text.slice(0, sign).trim();
+        const position = name.match(/^#\s*(\d+)$/);
         const index = position
             ? parseInt(position[1], 10) - 1
-            : labels.findIndex((label) => label.trim().toLowerCase() === parts[0].toLowerCase());
+            : labels.findIndex((label) => label.trim().toLowerCase() === name.toLowerCase());
         if (index < 0 || index >= labels.length) {
-            throw new ExpressionError('errorbarlabel', parts[0]);
+            throw new ExpressionError('errorbarlabel', name);
         }
-        return {index, value: this.number(parts[2])};
+        return {index, value: this.number(text.slice(sign + 1))};
     }
 
     /**
