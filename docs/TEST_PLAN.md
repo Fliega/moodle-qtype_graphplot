@@ -70,6 +70,8 @@ Cases marked (automatic) are also covered by a unit or browser test.
 - [ ] TP-10 Open the review of one attempt as the student. The numbers on the graph are the numbers of the feedback.
 - [ ] TP-11 The same review with 390 pixels width and in dark mode. Numbers in the markers can be read, nothing is cut off.
 - [ ] TP-12 Look at the browser console on the attempt, the review and the form. No errors of the plugin.
+- [ ] TP-70 On Moodle 4.5, open an attempt and a review with 390 and with 1366 pixels width. The numbers next to the
+  feedback are white on red, and tools and sliders do not touch.
 
 ## Drawing, as a student
 

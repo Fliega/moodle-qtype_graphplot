@@ -29,6 +29,8 @@ Display and editing.
 - Tolerances, limits and weights above 99999 are refused in the form. Before, saving ended with a database error.
 - The numbers in the markers of the review can be read in dark mode.
 - Expressions pasted with a non-breaking space are read.
+- On Moodle 4.5, the numbers of the markers had no colour next to the feedback, tools and sliders were laid out without
+  space, and the menus of the data table had no style. They look the same as on Moodle 5.3 now.
 
 ## 0.5.3-beta
 
