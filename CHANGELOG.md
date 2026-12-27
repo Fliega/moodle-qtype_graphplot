@@ -2,6 +2,12 @@
 
 All notable changes to Graph plot are listed here.
 
+## 1.0.0
+
+Released on 2026-12-27. First stable version. The code is the same as in 0.5.4-beta.
+
+- All browser tests also run in Firefox now.
+
 ## 0.5.4-beta
 
 Marking. Marks of finished attempts change only when a teacher regrades them.
