@@ -2,6 +2,14 @@
 
 All notable changes to Graph plot are listed here.
 
+## 1.0.2
+
+Released on 2026-12-31. Marking of turning points.
+
+- The rules `minimum at` and `maximum at` rejected wide turning points, such as an exact parabola, when the allowed wobble was left on automatic. The curve is now
+  followed on both sides until it comes back to the height of the turning point. Curves that were accepted before are still accepted.
+- Marks of finished attempts change only when a teacher regrades them. Regrade quizzes that use these rules.
+
 ## 1.0.1
 
 Released on 2026-12-31. Unfinished drawings are kept.

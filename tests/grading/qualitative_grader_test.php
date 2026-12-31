@@ -129,6 +129,48 @@ final class qualitative_grader_test extends \advanced_testcase {
     }
 
     /**
+     * Wide and flat turning points, with the limits a teacher gets who leaves them on automatic.
+     *
+     * @return array[]
+     */
+    public static function wide_extremum_provider(): array {
+        $wave = static fn(float $x): float => $x + 0.02 * sin(40 * $x);
+        return [
+            'exact parabola' => [static fn(float $x): float => $x ** 2 - 1, 'minimum at 0', 1.0],
+            'parabola upside down' => [static fn(float $x): float => 4 - $x ** 2, 'maximum at 0', 1.0],
+            'shaky hand' => [static fn(float $x): float => $x ** 2 - 1 + 0.03 * sin(25 * $x), 'minimum at 0', 1.0],
+            'other kind' => [static fn(float $x): float => $x ** 2 - 1, 'maximum at 0', 0.0],
+            'wrong place' => [static fn(float $x): float => ($x - 1.5) ** 2 - 1, 'minimum at 0', 0.0],
+            'shaky rising line, maximum' => [$wave, 'maximum at 0', 0.0],
+            'shaky rising line, minimum' => [$wave, 'minimum at 0', 0.0],
+            'nearly flat line' => [static fn(float $x): float => 0.02 * $x ** 2, 'minimum at 0', 0.0],
+            'levels off without turning' => [static fn(float $x): float => 0.1 * $x ** 3, 'maximum at 0', 0.0],
+        ];
+    }
+
+    /**
+     * A turning point is found although the curve needs more than a few pixels to leave it.
+     *
+     * @dataProvider wide_extremum_provider
+     * @param \Closure $curve what the student draws
+     * @param string $rule the rule
+     * @param float $expected the fraction
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('wide_extremum_provider')]
+    public function test_wide_extremum(\Closure $curve, string $rule, float $expected): void {
+        $graph = new graph('sketch', ['xmin' => '-3', 'xmax' => '3', 'ymin' => '-3', 'ymax' => '5'], [], []);
+        $stroke = [];
+        foreach (range(-200, 200) as $i) {
+            $x = $i / 100;
+            $stroke[] = [$x, $curve($x)];
+        }
+        [$inner, $outer] = target::default_tolerances('rule', $graph);
+        $state = $graph->normalise_state(['strokes' => [$stroke]]);
+        $result = (new qualitative_grader())->grade($graph, $state, [new target(0, 'rule', $rule, $inner, $outer, 1)]);
+        $this->assertSame($expected, $result->get_fraction());
+    }
+
+    /**
      * A stroke that starts a few pixels beside the axis still has a value at the axis.
      */
     public function test_stroke_beside_the_axis(): void {
