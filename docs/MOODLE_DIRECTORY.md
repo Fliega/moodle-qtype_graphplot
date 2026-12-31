@@ -10,7 +10,7 @@ Graphing question type for Moodle quizzes: students plot points and vectors, mov
 
 ## Description
 
-`Question type` `question/type/graphplot`
+`Question type [question/type/graphplot]`
 
 Students draw into a coordinate system, and Moodle compares the drawing with yours. Graph plot is a question type for mathematics, physics, economics and statistics. It needs no other plugin.
 
