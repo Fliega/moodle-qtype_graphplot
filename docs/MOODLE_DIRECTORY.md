@@ -6,13 +6,13 @@ Graph plot: function graph and chart question type
 
 ## Short summary
 
-Graphing question type for Moodle 4.5 to 5.3 quizzes: students plot points and vectors, sketch functions, build bar charts or shade inequalities. Marked automatically with tolerances. Beta release.
+Graphing question type for Moodle 4.5 to 5.3 quizzes: students plot points and vectors, sketch functions, build bar charts or shade inequalities. Marked automatically with tolerances.
 
 ## Description
 
 Recognising the right graph among four pictures is a different skill from drawing it. Graph plot tests the drawing: the student gets a coordinate system in the quiz and produces the graph, and Moodle marks it.
 
-This is a beta release. Try it on a test site and in practice quizzes first, and check the marks before you rely on it for exams.
+Try it in the question preview and in a practice quiz first, and check the tolerances before you rely on the marks in an exam.
 
 ### Five task types and how each is marked
 
@@ -68,6 +68,6 @@ graphing question, function graph, question type, vectors, bar chart, inequaliti
 
 ## Links
 
-- Source code: https://github.com/Fliega/moodle-qtype_graphplot
+- Source code: https://fliega.github.io/#plugin=moodle-qtype_graphplot
 - Documentation: https://github.com/Fliega/moodle-qtype_graphplot#readme
 - Issue tracker: https://github.com/Fliega/moodle-qtype_graphplot/issues

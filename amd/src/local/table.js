@@ -17,7 +17,7 @@
  * Data tables that show the answer as numbers and let people type exact values.
  *
  * @module     qtype_graphplot/local/table
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

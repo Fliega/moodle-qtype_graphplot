@@ -22,7 +22,7 @@ namespace qtype_graphplot\math;
  * Tests for the safe expression parser.
  *
  * @package    qtype_graphplot
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \qtype_graphplot\math\expression_parser

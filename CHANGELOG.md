@@ -2,6 +2,17 @@
 
 All notable changes to Graph plot are listed here.
 
+## 1.0.1
+
+Released on 2026-12-31. Unfinished drawings are kept.
+
+- Region questions: boundary lines without a shaded area were lost when a student went to another page of the quiz, reloaded
+  the page or pressed *Check*. They are now stored and shown again. The answer still counts as not complete and gets no marks
+  until an area is shaded.
+- Points questions with points placed by the teacher: when a student removed all of them, they came back on the next page.
+- The response history and the Responses report list the boundaries of such an unfinished region.
+- Finished attempts keep their marks. Drawings that earlier versions did not store cannot be recovered.
+
 ## 1.0.0
 
 Released on 2026-12-27. First stable version. The code is the same as in 0.5.4-beta.

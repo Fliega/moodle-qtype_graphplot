@@ -30,7 +30,7 @@ use qtype_graphplot\math\expression_parser;
  * is graded or displayed, so nothing the browser sends is trusted.
  *
  * @package    qtype_graphplot
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

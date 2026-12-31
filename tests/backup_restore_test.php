@@ -30,7 +30,7 @@ require_once($CFG->dirroot . '/question/type/graphplot/backup/moodle2/restore_qt
  * Tests for the backup and restore of graph plot questions.
  *
  * @package    qtype_graphplot
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \restore_qtype_graphplot_plugin

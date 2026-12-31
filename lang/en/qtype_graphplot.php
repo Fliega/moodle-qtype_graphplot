@@ -18,7 +18,7 @@
  * Strings for component 'qtype_graphplot', language 'en'.
  *
  * @package    qtype_graphplot
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -327,6 +327,7 @@ $string['summaryparams'] = 'Parameters: {$a}';
 $string['summarypoints'] = 'Points: {$a}';
 $string['summaryray'] = 'Ray {$a}';
 $string['summaryregion'] = 'Boundaries: {$a->boundaries}; shaded at {$a->shaded}';
+$string['summaryregionunshaded'] = 'Boundaries: {$a}; nothing shaded';
 $string['summarysegment'] = 'Segment {$a}';
 $string['summarysketch'] = 'Sketch with {$a->strokes} stroke(s) and {$a->points} points';
 $string['summaryvector'] = 'Vector {$a}';

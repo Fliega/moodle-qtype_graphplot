@@ -22,7 +22,7 @@ namespace qtype_graphplot\local;
  * One answer key element: a point, vector, segment, ray, equation, rule, bar, statistic or region.
  *
  * @package    qtype_graphplot
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

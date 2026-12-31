@@ -18,7 +18,7 @@
  * Graph plot question definition class.
  *
  * @package    qtype_graphplot
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -45,7 +45,7 @@ use qtype_graphplot\math\expression_exception;
  * graph. Grading runs entirely on the server on the normalised response.
  *
  * @package    qtype_graphplot
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -251,18 +251,38 @@ class qtype_graphplot_question extends question_graded_automatically {
     }
 
     /**
-     * Normalised state of a response, or null when there is no usable answer.
+     * What a student has drawn so far, also when it cannot be graded yet.
+     *
+     * A boundary without a shaded area is such a drawing, and so is a graph from which
+     * the student removed all points that the teacher had placed. Use this method to store
+     * and to show a response, and get_state() to grade it.
+     *
+     * @param array $response response data
+     * @return array|null normalised state, null when the graph is as it was at the start
+     */
+    public function get_drawing(array $response): ?array {
+        $data = graph::decode($response['answer'] ?? null);
+        if ($data === null) {
+            return null;
+        }
+        $graph = $this->get_graph();
+        $state = $graph->normalise_state($data);
+        // A complete answer may look like the starting graph, for example untouched bars that were set on purpose.
+        if ($graph->has_content($state)) {
+            return $state;
+        }
+        return $state == $graph->normalise_state($graph->initial_state()) ? null : $state;
+    }
+
+    /**
+     * Normalised state of a response that can be graded, or null when there is none.
      *
      * @param array $response response data
      * @return array|null
      */
     public function get_state(array $response): ?array {
-        $data = graph::decode($response['answer'] ?? null);
-        if ($data === null) {
-            return null;
-        }
-        $state = $this->get_graph()->normalise_state($data);
-        return $this->get_graph()->has_content($state) ? $state : null;
+        $state = $this->get_drawing($response);
+        return $state !== null && $this->get_graph()->has_content($state) ? $state : null;
     }
 
     #[\Override]
@@ -285,7 +305,8 @@ class qtype_graphplot_question extends question_graded_automatically {
 
     #[\Override]
     public function is_same_response(array $prevresponse, array $newresponse) {
-        return json_encode($this->get_state($prevresponse)) === json_encode($this->get_state($newresponse));
+        // Moodle stores nothing when this is true, so unfinished drawings have to count as different.
+        return json_encode($this->get_drawing($prevresponse)) === json_encode($this->get_drawing($newresponse));
     }
 
     /**
@@ -335,11 +356,12 @@ class qtype_graphplot_question extends question_graded_automatically {
 
     #[\Override]
     public function summarise_response(array $response) {
-        $state = $this->get_state($response);
+        $state = $this->get_drawing($response);
         if ($state === null) {
             return null;
         }
-        return $this->summarise_state($state);
+        // Null for a graph from which everything was removed.
+        return $this->summarise_state($state) ?: null;
     }
 
     /**
@@ -395,6 +417,12 @@ class qtype_graphplot_question extends question_graded_automatically {
                 foreach ($state['boundaries'] as $b) {
                     $lines[] = $pair([$b[0], $b[1]]) . '-' . $pair([$b[2], $b[3]]) . ' ' .
                         get_string($b[4] ? 'dashed' : 'solid', 'qtype_graphplot');
+                }
+                if (!$state['shaded']) {
+                    if ($lines) {
+                        $parts[] = get_string('summaryregionunshaded', 'qtype_graphplot', implode('; ', $lines));
+                    }
+                    break;
                 }
                 $parts[] = get_string(
                     'summaryregion',

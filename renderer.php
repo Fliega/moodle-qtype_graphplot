@@ -18,7 +18,7 @@
  * Graph plot question renderer class.
  *
  * @package    qtype_graphplot
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -41,7 +41,7 @@ use qtype_graphplot\math\expression_exception;
  * answer to be shown.
  *
  * @package    qtype_graphplot
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -56,7 +56,7 @@ class qtype_graphplot_renderer extends qtype_with_combined_feedback_renderer {
         $graph = $question->get_graph();
         $fieldname = $qa->get_qt_field_name('answer');
         $response = $qa->get_last_qt_var('answer', '');
-        $state = $question->get_state(['answer' => $response]);
+        $state = $question->get_drawing(['answer' => $response]);
         $id = 'qtype_graphplot_' . preg_replace('/[^A-Za-z0-9_]/', '_', $qa->get_qt_field_name(''));
 
         $output = html_writer::tag('div', $question->format_questiontext($qa), ['class' => 'qtext']);
@@ -70,7 +70,7 @@ class qtype_graphplot_renderer extends qtype_with_combined_feedback_renderer {
             'config' => json_encode($config),
             'fieldname' => $fieldname,
             'value' => $state === null ? '' : json_encode($state),
-            'summary' => $state === null ? get_string('noanswer', 'qtype_graphplot') : $question->summarise_state($state),
+            'summary' => $question->summarise_response(['answer' => $response]) ?? get_string('noanswer', 'qtype_graphplot'),
             'readonly' => !empty($options->readonly),
             'mode' => $graph->mode,
         ];

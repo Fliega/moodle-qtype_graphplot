@@ -28,7 +28,7 @@ require_once($CFG->dirroot . '/question/type/graphplot/questiontype.php');
  * Tests for the graph plot question type: saving, loading, deleting and XML.
  *
  * @package    qtype_graphplot
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \qtype_graphplot
