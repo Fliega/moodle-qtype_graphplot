@@ -1,4 +1,4 @@
-# Listing for the Moodle plugins directory
+# Listing for the Moodle Marketplace
 
 ## Name
 
@@ -6,61 +6,38 @@ Graph plot: function graph and chart question type
 
 ## Short summary
 
-Graphing question type for Moodle 4.5 to 5.3 quizzes: students plot points and vectors, sketch functions, build bar charts or shade inequalities. Marked automatically with tolerances.
+Graphing question type for Moodle quizzes: students plot points and vectors, move or sketch curves, build bar charts and box plots, or shade inequalities. Marked automatically with tolerances you set. For Moodle 4.5 to 5.3.
 
 ## Description
 
-Recognising the right graph among four pictures is a different skill from drawing it. Graph plot tests the drawing: the student gets a coordinate system in the quiz and produces the graph, and Moodle marks it.
+`Question type` `question/type/graphplot`
 
-Try it in the question preview and in a practice quiz first, and check the tolerances before you rely on the marks in an exam.
+Students draw into a coordinate system, and Moodle compares the drawing with yours. Graph plot is a question type for mathematics, physics, economics and statistics. It needs no other plugin.
 
-### Five task types and how each is marked
+**Highlights**
 
-Points, vectors and lines. Students place points, vectors, segments or rays. Marks depend on the distance to the target, with full credit inside a tolerance and less further away.
+- **Points and vectors**: with segments and rays, marked by distance, length and angle
+- **Move a curve**: by dragging, with sliders or by typing values
+- **Sketch by hand**: and mark it by rules such as "maximum at 3" or "increasing on [0, 5]"
+- **Charts**: bar charts, box plots and pie charts
+- **Regions**: shade the solution of an inequality, with solid or dashed borders
+- **Your tolerance**: full marks when it is close, fewer when it is further away
+- **Many right answers**: "any distribution with mean 4 and median 3"
+- **Random values**: up to 100 variants, so that neighbours see other numbers
 
-Curve manipulation. Students drag a given curve, move sliders or type parameter values, for example to shift a demand curve. The curve is compared with the target over many x values.
+*Limits: Not available in the Moodle app. Borders of regions are straight lines. Not yet tried on real phones and tablets, in Safari or with screen readers.*
 
-Freehand sketch. Students draw a curve, for instance f'(x) below a given f(x). You can compare it with a target function or check properties such as "increasing on [0, 5]", "maximum at 3" or "root at -1".
+## Pictures
 
-Bars and distributions. Students set the heights of a bar chart, the five values of a box plot or the slices of a pie chart. You can ask for exact heights or for a statistic such as the mean, median or skewness.
+The first picture is the header drawing of the README as a still PNG. The others are screenshots of a running Moodle, in this order:
 
-Region and inequality shading. Students draw boundary lines, solid or dashed, and shade the area. Marks depend on the overlap with the right region and on the lines.
-
-No task needs marking by hand. Partial credit, weights and feedback for single elements are possible, and extra points can cost marks.
-
-### Writing a question
-
-The answer key is typed as plain text, and a preview shows the graph with the key and its tolerance. In point and bar tasks you can click in the preview to fill in the key. Axes can be linear, logarithmic or in multiples of pi, and a polar grid is available for points. Fixed curves, lines and data points can be shown as a reference. Random variables give each student other numbers, with up to 100 versions of a question.
-
-### What students see afterwards
-
-The review colours each element by result and links it to its feedback with a number. If the quiz shows the right answer, the target graph is drawn over the student's work, including the tolerance.
-
-Values can also be typed in a table, and elements moved with the arrow keys, so the mouse is optional. Changes are announced to screen readers.
-
-### Subjects
-
-Mathematics and physics are the obvious users. The type also suits economics (supply and demand), statistics (distributions with a given mean) and operations research (feasible regions).
-
-### From installation to the first quiz
-
-1. Install the plugin and finish the upgrade. No other plugin is required.
-2. Set the default snapping under Site administration > Plugins > Question types > Graph plot. The other two settings control how finely curves and areas are compared and can stay as they are.
-3. Create a question of the type Graph plot and choose what the student does, the axes and the answer key.
-4. Answer it in the question preview, once correctly and once slightly wrong, to see whether the tolerance is fair.
-5. Add it to a quiz.
-
-### Permissions and data
-
-Anyone who may add questions to a question bank can use the type. It defines no capabilities of its own.
-
-Marking runs on your Moodle server, and the plugin loads no library from other sites. Answers are part of the quiz attempt, so Moodle handles their export and deletion. The plugin keeps two preferences for each author, the default mark and penalty used last, and declares them through the Privacy API.
-
-### Known limits
-
-- Boundaries of shaded regions are straight lines. For curved regions, only the shaded area is marked.
-- A question allows up to 50 elements of each kind, 10 boundaries and 40 bars.
-- The Moodle App cannot show the question. Students need a browser.
+1. Graph plot, a Moodle question type. A tax of 2 is added and the student has moved the supply curve up to p = 2.8 + q. Wanted was p = 3 + q with a tolerance of 0.3, so the answer gets full marks.
+2. An economics question. The student has dragged the supply curve upwards to show the effect of a tax. A slider and a number field below the graph show the same value, 2.4.
+3. The same answer after submitting, with 1 of 2 marks. The student's line is orange, the correct one is dotted with a band around it. The feedback says the curve has to move up by the whole tax.
+4. The review of a hand-drawn derivative, with 3 of 4 marks. The curve crosses zero in the right place on the left but too late on the right. A numbered marker shows where, and the list names the four checks.
+5. A bar chart question: draw a distribution of ten families with a mean of 2 and a median of 1. The student has pulled the bars to heights from 0 to 4.
+6. A question about inequalities. The student has drawn two boundary lines and shaded the area between them, which shows how many trays of bread and cake a bakery can bake.
+7. The answer key in the editing form. Each rule is written in a few words, such as root at -1, with a tolerance, a limit, a weight and the feedback for a wrong answer.
 
 ## Tags
 
