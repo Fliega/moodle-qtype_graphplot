@@ -84,6 +84,15 @@ Cases marked (automatic) are also covered by a unit or browser test.
   the graph, `abc` and `1e999` are ignored.
 - [ ] TP-24 Question 10: draw the straight line from the top left to the bottom right corner. 100 %. (automatic)
 - [ ] TP-25 Go to the next page and back, then reload. All drawings are as they were.
+- [ ] TP-28 Question 5: draw one boundary and shade nothing. Go to the next page and back. The line is still there, and the
+  quiz navigation shows the question as not yet answered. Hand in without shading: no marks, the line is in the review.
+  (automatic)
+- [ ] TP-29 Question 5 again: remove the line, go to the next page and back. The graph is empty. Do the same with a point in
+  question 1, a stroke in question 3 and *Reset* in question 4. Nothing that was removed comes back. (automatic)
+- [ ] TP-19 Open every page of the quiz and leave it without drawing. The summary lists all questions as not yet
+  answered. (automatic)
+- [ ] TP-18 A points question with the starting point (1, 1): remove the point, go to the next page and back. The point stays
+  away. *Reset* brings it back. (automatic)
 - [ ] TP-26 End the session in a second tab, change a bar and press *Next page*. After the login the last saved answer is
   there.
 - [ ] TP-27 Quiz "several tries", question 1: *Check*, *Try again*. The drawing stays and can be corrected.

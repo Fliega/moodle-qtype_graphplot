@@ -86,22 +86,23 @@ cannot be changed.
 | Moodle | 4.5 LTS to 5.3 LTS |
 | PHP | 8.1 or later, as required by the Moodle release |
 | Databases | PostgreSQL and MariaDB (tested) |
-| Release | 1.0.0 |
+| Release | 1.0.1 |
 | Dependencies | None. No external services, CDNs or additional PHP extensions are needed. |
 
 ## Quality
 
-| What | How much, version 1.0.0 |
+| What | How much, version 1.0.1 |
 | --- | --- |
-| Unit tests | 190 tests with 1,019 checks on Moodle 5.3 (PostgreSQL and MariaDB) and Moodle 4.5 (PostgreSQL) |
-| Browser tests | 11 scenarios with 122 steps in Chrome and in Firefox on Moodle 5.3, in Chrome on Moodle 4.5 |
+| Unit tests | 211 tests with 1,162 checks on Moodle 5.3 and Moodle 4.5, each with PostgreSQL and MariaDB |
+| Browser tests | 13 scenarios with 181 steps in Chrome and in Firefox on Moodle 5.3, in Chrome on Moodle 4.5 |
 | Marks | 1,275 marks at and around the tolerances compared with an own calculation, for all interaction modes; 4,093 expressions read by the browser and by the server and compared |
 | Trial with realistic data | 300 students, 16 questions of all modes, two quizzes with 300 attempts each: marks, reports, regrading, backup and two restores, copy, course reset and deletion of personal data |
 | Drawing | Mouse, touch and keyboard events in Chrome, a stroke with 5,000 movements, page change, reload and an ended session |
 | Update | Update from 0.5.3-beta with 600 attempts: marks and answers the same. A regrade of 9,600 answers changed the marks of four questions, all upwards |
 | Security | Pages and reports called as manager, teacher, tutor of one group, teacher without a group, student and visitor |
 
-The code is the same as in version 0.5.4-beta, from which the figures of the trials come.
+The unit and browser tests ran on version 1.0.1. The figures of the trials (marks, realistic data, drawing, update, security)
+come from version 0.5.4-beta; the code that marks answers has not changed since.
 Not tested: real phones, tablets and pens, Safari and screen readers, and more than 300 students
 at the same moment. The figures do not replace a trial on your own site. The [test
 plan](https://github.com/Fliega/moodle-qtype_graphplot/blob/main/docs/TEST_PLAN.md) describes all cases, the test data and
@@ -199,5 +200,5 @@ readers, and a data table lists every value for exact typing.
 
 ## License
 
-Copyright 2026 [Fliega](https://github.com/Fliega). Licensed under the [GNU General Public License v3 or later](LICENSE).
+Copyright 2026 [Fliega](http://fliega.com). Licensed under the [GNU General Public License v3 or later](LICENSE).
 Provided without warranty; use at your own risk.

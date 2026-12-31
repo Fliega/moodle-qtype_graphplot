@@ -17,7 +17,7 @@
  * Dragging the boundaries between the slices of a pie chart.
  *
  * @module     qtype_graphplot/local/modes/pie
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

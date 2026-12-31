@@ -18,7 +18,7 @@
  * Question type class for the graph plot question type.
  *
  * @package    qtype_graphplot
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -39,7 +39,7 @@ use qtype_graphplot\local\target;
  * qtype_graphplot_targets and the random variables in qtype_graphplot_vars.
  *
  * @package    qtype_graphplot
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

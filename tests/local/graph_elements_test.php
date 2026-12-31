@@ -21,7 +21,7 @@ namespace qtype_graphplot\local;
  * Tests for point tools, lines, polar grids, box plots and pie charts.
  *
  * @package    qtype_graphplot
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \qtype_graphplot\local\graph

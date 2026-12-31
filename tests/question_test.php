@@ -27,7 +27,7 @@ require_once($CFG->dirroot . '/question/type/graphplot/question.php');
  * Tests for the graph plot question definition.
  *
  * @package    qtype_graphplot
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \qtype_graphplot_question
@@ -108,6 +108,97 @@ final class question_test extends \advanced_testcase {
         $this->assertSame('partial', $q->classify_response($response)[$q->id]->responseclassid);
         $this->assertTrue($q->is_same_response($response, ['answer' => '{"points":[[1.0,3.0]],"vectors":[]}']));
         $this->assertFalse($q->is_same_response($response, ['answer' => '{"points":[[1,2]]}']));
+    }
+
+    /**
+     * Drawings that cannot be graded yet, with what comes before them.
+     *
+     * @return array[]
+     */
+    public static function unfinished_provider(): array {
+        $line = '{"boundaries":[[-1.5,1,1,2,0]],"shaded":[]}';
+        $twolines = '{"boundaries":[[-1.5,1,1,2,0],[0,0,1,1,1]],"shaded":[]}';
+        $points = '{"points":[[1,2]],"vectors":[]}';
+        $stroke = '{"strokes":[[[0,0],[1,1]]]}';
+        return [
+            'first boundary' => ['region', '', $line, 'Boundaries: (-1.5, 1)-(1, 2) solid; nothing shaded'],
+            'second boundary' => ['region', $line, $twolines,
+                'Boundaries: (-1.5, 1)-(1, 2) solid; (0, 0)-(1, 1) dashed; nothing shaded'],
+            'boundary removed' => ['region', $line, '{"boundaries":[],"shaded":[]}', null],
+            'boundary reset' => ['region', $line, '', null],
+            'point removed' => ['points', $points, '{"points":[],"vectors":[]}', null],
+            'point reset' => ['points', $points, '', null],
+            'stroke removed' => ['sketch', $stroke, '{"strokes":[]}', null],
+            'stroke reset' => ['sketch', $stroke, '', null],
+        ];
+    }
+
+    /**
+     * An unfinished drawing is a change that has to be stored, but no answer that can be graded.
+     *
+     * @dataProvider unfinished_provider
+     * @param string $which test question name
+     * @param string $before stored answer
+     * @param string $after new answer
+     * @param string|null $summary summary of the new answer
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('unfinished_provider')]
+    public function test_unfinished_drawing(string $which, string $before, string $after, ?string $summary): void {
+        $this->resetAfterTest();
+        $q = $this->start($which);
+        $response = ['answer' => $after];
+        $this->assertFalse($q->is_same_response(['answer' => $before], $response));
+        $this->assertTrue($q->is_same_response($response, $response));
+        $this->assertFalse($q->is_complete_response($response));
+        $this->assertFalse($q->is_gradable_response($response));
+        $this->assertSame($summary, $q->summarise_response($response));
+        $this->assertEquals([$q->id => \question_classified_response::no_response()], $q->classify_response($response));
+    }
+
+    /**
+     * A page that was opened and left without drawing holds no new answer.
+     *
+     * @dataProvider modes_provider
+     * @param string $which test question name
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('modes_provider')]
+    public function test_untouched_graph(string $which): void {
+        $this->resetAfterTest();
+        $q = $this->start($which);
+        $this->assertTrue($q->is_same_response([], ['answer' => '']));
+        $this->assertTrue($q->is_same_response([], ['answer' => 'nonsense']));
+        $this->assertNull($q->get_drawing(['answer' => '']));
+        $correct = $q->get_correct_response();
+        $this->assertFalse($q->is_same_response([], $correct));
+        $this->assertFalse($q->is_same_response($correct, ['answer' => '']));
+        $this->assertSame($q->get_state($correct), $q->get_drawing($correct));
+    }
+
+    /**
+     * Bars, sliders and starting points that a student leaves or puts back.
+     */
+    public function test_starting_graph(): void {
+        $this->resetAfterTest();
+        // Setting a bar or a slider to the value it has is an answer, as before.
+        foreach (['bars', 'boxplot', 'pie', 'curve', 'rules'] as $which) {
+            $q = $this->start($which);
+            $response = ['answer' => json_encode($q->get_graph()->initial_state())];
+            $this->assertFalse($q->is_same_response([], $response), $which);
+            $this->assertTrue($q->is_complete_response($response), $which);
+        }
+        // Without points of the teacher, an empty graph is the starting graph.
+        $empty = ['answer' => '{"points":[],"vectors":[]}'];
+        $q = $this->start('points');
+        $this->assertTrue($q->is_same_response([], $empty));
+        // With them, it is the graph of a student who removed them.
+        $q = \test_question_maker::make_question('graphplot', 'points');
+        $q->initialstate['initialpoints'] = '(1, 1)';
+        $q->start_attempt(new \question_attempt_step(), 1);
+        $this->assertNotEmpty($q->get_graph()->initial_state()['points']);
+        $this->assertFalse($q->is_same_response([], $empty));
+        $this->assertFalse($q->is_complete_response($empty));
+        $this->assertSame([], $q->get_drawing($empty)['points']);
+        $this->assertNull($q->summarise_response($empty));
     }
 
     /**

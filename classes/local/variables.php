@@ -29,7 +29,7 @@ use qtype_graphplot\math\expression_parser;
  * response statistics broken down by variant) work as with core question types.
  *
  * @package    qtype_graphplot
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

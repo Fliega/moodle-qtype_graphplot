@@ -29,7 +29,7 @@ require_once($CFG->dirroot . '/question/engine/tests/helpers.php');
  * Attempts at graph plot questions through the question engine, including what is rendered.
  *
  * @package    qtype_graphplot
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \qtype_graphplot_renderer
@@ -90,6 +90,69 @@ final class walkthrough_test extends \qbehaviour_walkthrough_test_base {
         $this->process_submission(['answer' => $right, '-submit' => 1]);
         $this->check_current_state(question_state::$gradedright);
         $this->check_current_mark(0.6666667);
+    }
+
+    /**
+     * A boundary without a shaded area is stored and shown again, and is not marked as finished.
+     */
+    public function test_unfinished_region(): void {
+        $q = \test_question_maker::make_question('graphplot', 'region');
+        $this->start_attempt_at_question($q, 'deferredfeedback', 1);
+        $prefix = $this->quba->get_field_prefix($this->slot);
+
+        // Leaving the page without drawing stores nothing.
+        $this->process_submission(['answer' => '']);
+        $this->check_step_count(1);
+
+        $half = ['boundaries' => [[-1.5, 1, 1, 2, 0]], 'shaded' => []];
+        $this->process_submission(['answer' => json_encode($half)]);
+        $this->check_step_count(2);
+        $this->check_current_state(question_state::$todo);
+        $config = $this->widget_config();
+        $this->assertEquals($half, $config['state']);
+        $this->assertTrue($config['answered']);
+
+        // Sending the page again is no change, removing the line is one.
+        $this->process_submission(['answer' => json_encode($half)]);
+        $this->check_step_count(2);
+        $this->process_submission(['answer' => '']);
+        $this->check_step_count(3);
+        $this->check_current_state(question_state::$todo);
+        $this->check_current_output($this->get_contains_hidden_expectation($prefix . 'answer', ''));
+        $this->assertFalse($this->widget_config()['answered']);
+
+        $this->process_submission(['answer' => json_encode($half)]);
+        $this->quba->finish_all_questions();
+        $this->check_current_state(question_state::$gaveup);
+        $this->check_current_mark(null);
+        $config = $this->widget_config();
+        $this->assertEquals($half, $config['state']);
+        $this->assertSame([], $config['review']['items']);
+    }
+
+    /**
+     * The drawing stays on the page when "Check" refuses it as unfinished.
+     */
+    public function test_check_unfinished_region(): void {
+        $q = \test_question_maker::make_question('graphplot', 'region');
+        $this->start_attempt_at_question($q, 'immediatefeedback', 1);
+        $half = ['boundaries' => [[-1.5, 1, 1, 2, 0]], 'shaded' => []];
+        $this->process_submission(['answer' => json_encode($half), '-submit' => 1]);
+        $this->check_current_state(question_state::$invalid);
+        $this->assertEquals($half, $this->widget_config()['state']);
+    }
+
+    /**
+     * Starting points that a student removed do not come back with the next page.
+     */
+    public function test_removed_starting_points(): void {
+        $q = \test_question_maker::make_question('graphplot', 'points');
+        $q->initialstate['initialpoints'] = '(1, 1)';
+        $this->start_attempt_at_question($q, 'deferredfeedback', 1);
+        $this->assertCount(1, $this->widget_config()['state']['points']);
+        $this->process_submission(['answer' => '{"points":[],"vectors":[]}']);
+        $this->check_current_state(question_state::$todo);
+        $this->assertSame([], $this->widget_config()['state']['points']);
     }
 
     /**
