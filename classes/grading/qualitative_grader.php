@@ -179,6 +179,10 @@ class qualitative_grader extends grader_base {
     /**
      * Local maximum or minimum near a position.
      *
+     * The curve has to stand out from its surroundings by half of the wobble. A narrow turn does so
+     * within a few pixels. A wide one, such as a parabola, needs more room and is followed on both
+     * sides until the curve comes back to the height of the turning point.
+     *
      * @param graph $graph the graph
      * @param \Closure $f student function
      * @param bool $max true for a maximum
@@ -214,11 +218,31 @@ class qualitative_grader extends grader_base {
                 $right = $right || $j > $i;
             }
             // A true turning point has the curve on both sides and stands out from it.
-            if ($peak && $left && $right && $ys[$i] - $lowest >= min($wobble, 1e-9 + $wobble) * 0.5) {
+            if (!$peak || !$left || !$right) {
+                continue;
+            }
+            $needed = $wobble * 0.5;
+            if ($ys[$i] - $lowest >= $needed || min(self::drop($ys, $i, -1), self::drop($ys, $i, 1)) >= $needed) {
                 return true;
             }
         }
         return false;
+    }
+
+    /**
+     * How far a curve goes down on one side of a point before it rises above that point again.
+     *
+     * @param float[] $ys heights, NAN where nothing is drawn
+     * @param int $i position of the point
+     * @param int $step 1 to the right, -1 to the left
+     * @return float
+     */
+    private static function drop(array $ys, int $i, int $step): float {
+        $lowest = $ys[$i];
+        for ($j = $i + $step; isset($ys[$j]) && !($ys[$j] > $ys[$i]); $j += $step) {
+            $lowest = is_nan($ys[$j]) ? $lowest : min($lowest, $ys[$j]);
+        }
+        return $ys[$i] - $lowest;
     }
 
     /**

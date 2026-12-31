@@ -117,6 +117,8 @@ Expected marks in the preview of the question named.
 - [ ] TP-38 Question 1 with an additional point. The penalty for extra elements is taken off and explained. (automatic)
 - [ ] TP-39 Fill in the model answer in the preview, for each question except 12, which has only rules. 100 % each. For
   regions with a curved boundary the text of the answer key is shown and nothing is filled in.
+- [ ] TP-71 Sketch, *x* from -3 to 3, *y* from -3 to 5, rule `minimum at 0` with automatic limits: x² - 1 gets full marks, also drawn with a shaky hand. The same curve moved
+  to 1.5, a rising line and a nearly flat line get none. *Automatic: test_wide_extremum*
 
 ## Review options
 
