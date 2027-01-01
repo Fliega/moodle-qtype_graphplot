@@ -409,7 +409,8 @@ class Preview {
                 engine.handle(`${target.row}:${end}`, 'circle', {cx: px, cy: py, r: 6, 'class': cls('key-handle')}, px, py);
             });
         });
-        if (this.drag?.end) {
+        // While an end of an existing element is dragged, "end" is its number and there is no new line to draw.
+        if (this.drag?.start && this.drag.end) {
             const line = [...this.drag.start, ...this.drag.end];
             if (this.lineTool() === 'vector') {
                 engine.arrow(line, 'pending', 'pending-point');

@@ -358,10 +358,11 @@ class qtype_graphplot_question extends question_graded_automatically {
     public function summarise_response(array $response) {
         $state = $this->get_drawing($response);
         if ($state === null) {
-            return null;
+            // The history of the attempt prints an unfilled placeholder when a saved step has no summary at all.
+            return array_key_exists('answer', $response) ? '' : null;
         }
-        // Null for a graph from which everything was removed.
-        return $this->summarise_state($state) ?: null;
+        // Empty for a graph from which everything was removed.
+        return $this->summarise_state($state);
     }
 
     /**

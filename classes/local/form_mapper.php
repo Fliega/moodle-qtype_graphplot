@@ -117,18 +117,20 @@ final class form_mapper {
             }
             $state['params'][] = [
                 'name' => $name,
-                'min' => (float)($formdata->parammin[$i] ?? -10),
-                'max' => (float)($formdata->parammax[$i] ?? 10),
-                'step' => (float)($formdata->paramstep[$i] ?? 0),
-                'value' => (float)($formdata->paramvalue[$i] ?? 0),
-                'answer' => (isset($formdata->paramanswer[$i]) && trim((string)$formdata->paramanswer[$i]) !== '')
-                    ? (float)$formdata->paramanswer[$i] : null,
+                'min' => self::optional_number($formdata->parammin[$i] ?? null) ?? -10.0,
+                'max' => self::optional_number($formdata->parammax[$i] ?? null) ?? 10.0,
+                'step' => self::optional_number($formdata->paramstep[$i] ?? null) ?? 0.0,
+                'value' => self::optional_number($formdata->paramvalue[$i] ?? null) ?? 0.0,
+                'answer' => self::optional_number($formdata->paramanswer[$i] ?? null),
                 'locked' => !empty($formdata->paramlocked[$i]) ? 1 : 0,
             ];
         }
         $grading = [];
         foreach (self::GRADING_FIELDS as $field) {
             $grading[$field] = (string)$get($field);
+            if (str_contains($grading[$field], ',') && self::optional_number($grading[$field]) !== null) {
+                $grading[$field] = self::trim_number(self::optional_number($grading[$field]));
+            }
         }
 
         $vars = [];
@@ -139,9 +141,9 @@ final class form_mapper {
             }
             $vars[] = (object)[
                 'varname' => $name,
-                'minval' => (float)($formdata->varmin[$i] ?? 0),
-                'maxval' => (float)($formdata->varmax[$i] ?? 0),
-                'step' => (float)($formdata->varstep[$i] ?? 1) ?: 1.0,
+                'minval' => self::optional_number($formdata->varmin[$i] ?? null) ?? 0.0,
+                'maxval' => self::optional_number($formdata->varmax[$i] ?? null) ?? 0.0,
+                'step' => self::optional_number($formdata->varstep[$i] ?? null) ?: 1.0,
             ];
         }
 
@@ -197,16 +199,18 @@ final class form_mapper {
     }
 
     /**
-     * A number from an optional form field, or null when blank.
+     * A number from an optional form field, or null when it is blank or no number.
      *
      * @param mixed $value form value
      * @return float|null
      */
     public static function optional_number($value): ?float {
-        if ($value === null || (is_string($value) && trim($value) === '') || !is_numeric($value)) {
-            return null;
+        $text = trim((string)$value);
+        // With a decimal comma, as in the fields of the student. "1,000" can be one or one thousand, so it is not read.
+        if (preg_match('/^[+-]?\d*,\d+$/', $text) && !preg_match('/^[+-]?[1-9]\d{0,2},\d{3}$/', $text)) {
+            $text = str_replace(',', '.', $text);
         }
-        return (float)$value;
+        return is_numeric($text) && is_finite((float)$text) ? (float)$text : null;
     }
 
     /**

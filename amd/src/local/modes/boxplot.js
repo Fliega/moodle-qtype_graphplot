@@ -109,15 +109,17 @@ export default class BoxPlotMode extends Mode {
     }
 
     /**
-     * Pointer pressed: take the value nearest to the pointer.
+     * Pointer pressed: take the value nearest to the pointer. Values can lie on top of each other; then the direction of the
+     * movement tells which one is meant, because the others are in its way.
      *
      * @param {Object} pos pointer position
      */
     down(pos) {
         const distances = this.widget.state.bars.map((value) => Math.abs(this.engine.toY(value) - pos.py));
-        const index = distances.indexOf(Math.min(...distances));
-        this.drag = {index};
-        this.widget.select(`b:${index}`);
+        const first = distances.indexOf(Math.min(...distances));
+        const value = this.widget.state.bars[first];
+        this.drag = {first, last: this.widget.state.bars.lastIndexOf(value), value};
+        this.widget.select(`b:${first}`);
         this.move(pos);
     }
 
@@ -127,10 +129,17 @@ export default class BoxPlotMode extends Mode {
      * @param {Object} pos pointer position
      */
     move(pos) {
-        if (this.drag) {
-            this.widget.draft = this.withValue(this.drag.index, pos.sy);
-            this.engine.refresh();
+        if (!this.drag) {
+            return;
         }
+        const {first, last, value} = this.drag;
+        if (first !== last && pos.sy !== value) {
+            const index = pos.sy > value ? last : first;
+            this.drag = {first: index, last: index, value};
+            this.widget.select(`b:${index}`);
+        }
+        this.widget.draft = this.withValue(this.drag.first, pos.sy);
+        this.engine.refresh();
     }
 
     /**

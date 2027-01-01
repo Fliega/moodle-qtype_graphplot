@@ -86,7 +86,7 @@ final class question_test extends \advanced_testcase {
             $this->assertFalse($q->is_complete_response($response));
             $this->assertFalse($q->is_gradable_response($response));
             $this->assertSame(get_string('pleaseplot', 'qtype_graphplot'), $q->get_validation_error($response));
-            $this->assertNull($q->summarise_response($response));
+            $this->assertSame($response ? '' : null, $q->summarise_response($response));
         }
         $this->assertEquals([$q->id => \question_classified_response::no_response()], $q->classify_response([]));
         $this->assertSame(['answer' => PARAM_RAW], $q->get_expected_data());
@@ -124,12 +124,12 @@ final class question_test extends \advanced_testcase {
             'first boundary' => ['region', '', $line, 'Boundaries: (-1.5, 1)-(1, 2) solid; nothing shaded'],
             'second boundary' => ['region', $line, $twolines,
                 'Boundaries: (-1.5, 1)-(1, 2) solid; (0, 0)-(1, 1) dashed; nothing shaded'],
-            'boundary removed' => ['region', $line, '{"boundaries":[],"shaded":[]}', null],
-            'boundary reset' => ['region', $line, '', null],
-            'point removed' => ['points', $points, '{"points":[],"vectors":[]}', null],
-            'point reset' => ['points', $points, '', null],
-            'stroke removed' => ['sketch', $stroke, '{"strokes":[]}', null],
-            'stroke reset' => ['sketch', $stroke, '', null],
+            'boundary removed' => ['region', $line, '{"boundaries":[],"shaded":[]}', ''],
+            'boundary reset' => ['region', $line, '', ''],
+            'point removed' => ['points', $points, '{"points":[],"vectors":[]}', ''],
+            'point reset' => ['points', $points, '', ''],
+            'stroke removed' => ['sketch', $stroke, '{"strokes":[]}', ''],
+            'stroke reset' => ['sketch', $stroke, '', ''],
         ];
     }
 
@@ -140,10 +140,10 @@ final class question_test extends \advanced_testcase {
      * @param string $which test question name
      * @param string $before stored answer
      * @param string $after new answer
-     * @param string|null $summary summary of the new answer
+     * @param string $summary summary of the new answer
      */
     #[\PHPUnit\Framework\Attributes\DataProvider('unfinished_provider')]
-    public function test_unfinished_drawing(string $which, string $before, string $after, ?string $summary): void {
+    public function test_unfinished_drawing(string $which, string $before, string $after, string $summary): void {
         $this->resetAfterTest();
         $q = $this->start($which);
         $response = ['answer' => $after];
@@ -198,7 +198,7 @@ final class question_test extends \advanced_testcase {
         $this->assertFalse($q->is_same_response([], $empty));
         $this->assertFalse($q->is_complete_response($empty));
         $this->assertSame([], $q->get_drawing($empty)['points']);
-        $this->assertNull($q->summarise_response($empty));
+        $this->assertSame('', $q->summarise_response($empty));
     }
 
     /**

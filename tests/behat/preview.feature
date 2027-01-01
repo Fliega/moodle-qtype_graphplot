@@ -22,6 +22,7 @@ Feature: Preview graph plot questions
       | Test questions   | graphplot | graphplot-pts | points   |
       | Test questions   | graphplot | graphplot-bar | bars     |
       | Test questions   | graphplot | graphplot-box | boxplot  |
+      | Test questions   | graphplot | graphplot-cur | curve    |
 
   @javascript
   Scenario: Answer a bars question through the data table
@@ -73,3 +74,19 @@ Feature: Preview graph plot questions
     And I should not see "is not a function"
     And "//*[name()='svg']//*[contains(@class, 'qtype_graphplot-box-median')]" "xpath_element" should exist
     And "//*[name()='svg']//*[contains(@class, 'qtype_graphplot-target')]" "xpath_element" should exist
+
+  @javascript
+  Scenario: A typed number with a decimal comma is kept, and the history names each step
+    When I am on the "graphplot-cur" "core_question > preview" page logged in as teacher
+    And I expand all fieldsets
+    And I set the field "history" to "Shown"
+    And I press "Save preview options and start again"
+    And I set the field "h =" to "1,5"
+    And I press "Save"
+    Then the field "h =" matches value "1.5"
+    And I press "Reset"
+    And I press "Save"
+    And the field "h =" matches value "0"
+    And I press "Submit and finish"
+    And I should see "Saved: Parameters: h = 1.5"
+    And I should not see "{$a}"

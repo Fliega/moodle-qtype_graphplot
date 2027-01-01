@@ -49,6 +49,7 @@ course afterwards to remove everything except the people.
 |---|---|---|
 | Unit tests | `vendor/bin/phpunit --testsuite qtype_graphplot_testsuite` | no failures, no deprecations |
 | One test | `vendor/bin/phpunit --filter test_edges_of_tolerances` | no failures |
+| JavaScript tests, in the folder of the plugin, Node.js 22.15 or later | `node --test 'tests/js/*.test.mjs'` | `fail 0` |
 | Browser tests | `php admin/tool/behat/cli/run.php --tags=@qtype_graphplot` | all scenarios pass |
 | Style | `moodle-plugin-ci phpcs --max-warnings 0 question/type/graphplot` | no output |
 | JavaScript and styles | `npx grunt amd stylelint` in the plugin | no changes in `amd/build` |
@@ -70,6 +71,14 @@ Cases marked (automatic) are also covered by a unit or browser test.
 - [ ] TP-10 Open the review of one attempt as the student. The numbers on the graph are the numbers of the feedback.
 - [ ] TP-11 The same review with 390 pixels width and in dark mode. Numbers in the markers can be read, nothing is cut off.
 - [ ] TP-12 Look at the browser console on the attempt, the review and the form. No errors of the plugin.
+- [ ] TP-13 Box plot with all five values at 1: drag upwards from there, then again, then downwards. Max, then Q3, then Min
+      follows. (automatic)
+- [ ] TP-14 Pie: drag a boundary clockwise past 12 o'clock. It stops at the top, the last slice is empty. Drag it back.
+      (automatic)
+- [ ] TP-15 Curve: type `2` into a parameter and drag the curve without leaving the field first. The drag starts at 2. Turn a
+      phone while typing: the text stays. (automatic)
+- [ ] TP-16 Curve on a grid: drag by whole squares. The fields show whole numbers, never 1.99998. (automatic)
+- [ ] TP-17 Draw, go to the next page, then use the back button of the browser. What is handed in is what the graph shows.
 - [ ] TP-70 On Moodle 4.5, open an attempt and a review with 390 and with 1366 pixels width. The numbers next to the
   feedback are white on red, and tools and sliders do not touch.
 
@@ -119,12 +128,16 @@ Expected marks in the preview of the question named.
   regions with a curved boundary the text of the answer key is shown and nothing is filled in.
 - [ ] TP-71 Sketch, *x* from -3 to 3, *y* from -3 to 5, rule `minimum at 0` with automatic limits: x² - 1 gets full marks, also drawn with a shaky hand. The same curve moved
   to 1.5, a rising line and a nearly flat line get none. *Automatic: test_wide_extremum*
+- [ ] TP-72 Edit an exported XML file: tolerance `1e999`, weight `1e30`, unknown kind of graph. The import gives a question
+      and no database error. (automatic)
 
 ## Review options
 
 - [ ] TP-40 Switch off "Right answer". No dashed target on the graph, and neither the answer key nor the random values are in
   the source of the page. (automatic)
 - [ ] TP-41 Switch off "Whether correct" and "Specific feedback". No colours, markers or messages. (automatic)
+- [ ] TP-42 Draw a point, go on, come back, reset, go on, hand in. The history lists each step without a placeholder.
+      (automatic)
 
 ## Authoring, as a teacher
 
@@ -137,6 +150,12 @@ Expected marks in the preview of the question named.
 - [ ] TP-54 Logarithmic axis from 0. The form asks for a positive minimum. (automatic)
 - [ ] TP-55 Click and drag on the preview in the form. Points, vectors and bar heights are added to the answer key.
 - [ ] TP-56 Open the editing form as `...tutor` and as a student. It is refused.
+- [ ] TP-57 Form, curve question: correct value `1,5`, step `0,5`. Saved as 1.5 and 0.5; `about one` and `1,000` are refused.
+      (automatic)
+- [ ] TP-58 Form, bars with the y-axis from 0 to 5,000,000 in steps of 1,000,000 and empty tolerances: save, open again, save
+      again. (automatic)
+- [ ] TP-59 Form, preview: drag the head of an existing vector. It follows the mouse, and the answer key gets the new
+      numbers; the word "free" stays. (automatic)
 
 ## Reports, regrading and copies, as a teacher
 

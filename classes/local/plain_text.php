@@ -39,6 +39,8 @@ final class plain_text {
      * @return string
      */
     public static function clean(string $text): string {
+        // Control characters are not allowed in XML: a question with one could be exported, but not imported again.
+        $text = preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F]/', '', $text);
         return str_replace(self::LESS_THAN, '<', clean_param(self::protect($text), PARAM_TEXT));
     }
 

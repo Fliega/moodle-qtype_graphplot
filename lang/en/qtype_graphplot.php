@@ -131,6 +131,7 @@ $string['errornonnegative'] = 'Enter a number of zero or more.';
 $string['errornoparams'] = 'Define at least one parameter for the curve.';
 $string['errornotargets'] = 'Add at least one answer key element.';
 $string['errornotools'] = 'Choose at least one element.';
+$string['errornumber'] = '{$a}: enter a number such as 0.5, or leave the field empty.';
 $string['errorparamanswer'] = 'The correct value must lie between the minimum and the maximum.';
 $string['errorparamrange'] = 'Give the parameter a minimum and a larger maximum.';
 $string['errorparamrule'] = 'Parameter rules only work in curve questions.';

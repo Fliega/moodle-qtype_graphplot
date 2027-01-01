@@ -23,6 +23,7 @@ Feature: Edit a graph plot question
       | Test questions   | graphplot | graphplot-box | boxplot  |
       | Test questions   | graphplot | graphplot-pie | pie      |
       | Test questions   | graphplot | graphplot-bar | bars     |
+      | Test questions   | graphplot | graphplot-cur | curve    |
 
   Scenario: Edit a graph plot question and keep its answer key
     When I am on the "graphplot-001" "core_question > edit" page logged in as teacher
@@ -73,3 +74,21 @@ Feature: Edit a graph plot question
       | Bar labels        | <18, B, C          |
       | targetdef[0]      | <18 = 1            |
       | targetfeedback[0] | Too high if n<30.  |
+
+  @javascript
+  Scenario: Numbers with a decimal comma are kept, and a text is refused
+    When I am on the "graphplot-cur" "core_question > edit" page logged in as teacher
+    And I set the following fields to these values:
+      | Question name  | Moved parabola |
+      | paramstep[0]   | 0,5            |
+      | paramanswer[0] | about one      |
+      | targettol[0]   | 0,25           |
+    And I press "id_submitbutton"
+    Then I should see "Correct: enter a number such as 0.5"
+    And I set the field "paramanswer[0]" to "1,5"
+    And I press "id_submitbutton"
+    And I am on the "Moved parabola" "core_question > edit" page
+    And the following fields match these values:
+      | paramstep[0]   | 0.5  |
+      | paramanswer[0] | 1.5  |
+      | targettol[0]   | 0.25 |

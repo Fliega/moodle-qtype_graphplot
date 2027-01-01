@@ -63,14 +63,15 @@ narrower than about 0.001 cannot be marked reliably, so use larger units. A ques
 ## Quality
 
 <details>
-<summary>220 unit tests, and 1,275 marks near the tolerances checked against a separate calculation. Not tried with real pens or Safari.</summary>
+<summary>230 unit tests, and 1,275 marks near the tolerances checked against a separate calculation. Not tried with real pens or Safari.</summary>
 
 <br>
 
-| What | How much (version 1.0.2) |
+| What | How much (version 1.0.3) |
 |---|---|
-| Unit tests | 220 tests with 1,171 checks, Moodle 5.3 (PostgreSQL, MariaDB) and 4.5 (PostgreSQL) |
-| Browser tests | 13 scenarios with 181 steps in Firefox on Moodle 5.3; in Chrome with version 1.0.1 |
+| Unit tests | 230 tests with 1,203 checks, Moodle 4.5 and 5.3, each on PostgreSQL and MariaDB |
+| Browser tests | 15 scenarios with 212 steps in Chrome on Moodle 4.5 and 5.3; in Firefox with version 1.0.2 |
+| JavaScript tests | 45 tests of drawing, dragging and typing in Node.js 22 |
 | Marks (0.5.4-beta) | 1,275 marks at and around the tolerances, 4,093 expressions read by browser and server and compared |
 | Trial (0.5.4-beta) | 300 students, 16 questions of all modes, two quizzes with 300 attempts each, with regrading, backup and restore |
 | Drawing (0.5.4-beta) | mouse, touch and keyboard events in Chrome, a stroke with 5,000 movements, reload, ended session |

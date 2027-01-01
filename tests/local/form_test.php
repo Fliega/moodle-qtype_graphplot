@@ -130,6 +130,13 @@ final class form_test extends \advanced_testcase {
             'wrong target type' => ['points', ['targettype' => ['equation', 'vector']], 'targetdef[0]'],
             'broken target' => ['points', ['targetdef' => ['(1, 2', '(0, 0) -> (2, 3)']], 'targetdef[0]'],
             'no targets' => ['bars', ['targetdef' => ['', '', '', '']], 'targetdef[0]'],
+            'parameter step that is no number' => ['curve', ['paramstep' => ['half', '']], 'paramname[0]'],
+            'correct value that can be one or one thousand' => ['curve', ['paramanswer' => ['', '1,000']], 'paramname[1]'],
+            'variable too large for the database' => ['points', ['varname' => ['k'], 'varmin' => ['0'], 'varmax' => ['1e12'],
+                'varstep' => ['1e11']], 'varname[0]'],
+            'automatic tolerance too large for the database' => ['bars', ['ymin' => '0', 'ymax' => '5e13', 'ystep' => '1e13',
+                'targettol' => ['', '', '', '']], 'targettol[0]'],
+            'tolerance without end' => ['points', ['targettol' => ['1e999', '0.25']], 'targettol[0]'],
             'negative tolerance' => ['points', ['targettol' => ['-1', '0.25']], 'targettol[0]'],
             'no bars' => ['bars', ['barlabels' => ''], 'barlabels'],
             'duplicate parameter' => ['curve', ['paramname' => ['h', 'h']], 'paramname[1]'],
@@ -163,6 +170,54 @@ final class form_test extends \advanced_testcase {
         $form = (object)array_merge((array)$this->form($which), $changes);
         $errors = validator::validate($form);
         $this->assertArrayHasKey($field, $errors, json_encode($errors));
+    }
+
+    /**
+     * Numbers with a decimal comma are read like those of the student, and not cut at the comma.
+     */
+    public function test_decimal_comma(): void {
+        $this->resetAfterTest();
+        $form = $this->form('curve');
+        $form->parammin = ['-2,5', '-5'];
+        $form->parammax = ['3,5', '5'];
+        $form->paramstep = ['0,5', ''];
+        $form->paramvalue = [',5', '0'];
+        $form->paramanswer = ['1,5', '-1'];
+        $form->mincoverage = '0,8';
+        $form->targettol[0] = '0,25';
+        $form->targetweight[0] = '1,5';
+        $this->assertSame([], validator::validate($form));
+        $packed = form_mapper::pack($form);
+        $param = $packed['initialstate']['params'][0];
+        $this->assertSame([-2.5, 3.5, 0.5, 0.5, 1.5], [$param['min'], $param['max'], $param['step'], $param['value'],
+            $param['answer']]);
+        $this->assertSame('0.8', $packed['gradingconfig']['mincoverage']);
+        $this->assertSame([0.25, 1.5], [$packed['targets'][0]->tolerance, $packed['targets'][0]->weight]);
+        $expected = ['1,000' => null, '-12,500' => null, '0,125' => 0.125, '1,25' => 1.25, '1,2,3' => null, '1e999' => null];
+        foreach ($expected as $text => $number) {
+            $this->assertSame($number, form_mapper::optional_number((string)$text), (string)$text);
+        }
+    }
+
+    /**
+     * The automatic tolerance of a graph with large numbers is accepted again when the question is edited.
+     */
+    public function test_large_numbers_can_be_edited_again(): void {
+        $this->resetAfterTest();
+        $form = $this->form('bars');
+        $form->ymin = '0';
+        $form->ymax = '5000000';
+        $form->ystep = '1000000';
+        $form->targettol = ['', '', '', ''];
+        $form->targetouter = ['', '', '', ''];
+        $this->assertSame([], validator::validate($form));
+        $packed = form_mapper::pack($form);
+        $this->assertEquals(250000, $packed['targets'][0]->tolerance);
+        $options = (object)['plotmode' => 'bars', 'gradingmethod' => 'stats', 'targets' => $packed['targets'],
+            'axisconfig' => json_encode($packed['axisconfig']), 'initialstate' => json_encode($packed['initialstate']),
+            'gradingconfig' => json_encode($packed['gradingconfig'])];
+        $again = (object)array_merge((array)$form, form_mapper::unpack($options));
+        $this->assertSame([], validator::validate($again));
     }
 
     /**

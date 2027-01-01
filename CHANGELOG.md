@@ -2,6 +2,21 @@
 
 All notable changes to Graph plot are listed here.
 
+## 1.0.3
+
+- Box plots: values that lie on top of each other can be pulled apart in both directions.
+- Pie charts: a boundary stops at the top instead of jumping to the other end, and empty slices can be opened again from both
+  sides.
+- Curves dragged on a grid move by whole steps. Before, a drag by 2 could end at 1.99998.
+- A number that is still being typed is kept when the graph is drawn again, and counts before a drag.
+- After the back button of the browser, the answer is always the graph that is shown.
+- Editing form: numbers with a decimal comma are read. Before, a correct value of "1,5" was stored as 1 and a step of "0,5"
+  as 0. Please check curve questions that were written with a comma.
+- Editing form: questions with very large grid steps can be saved again, and numbers too large for the database are named.
+- Preview in the editing form: the second end of a vector, segment or ray follows the mouse while it is dragged.
+- Feedback with control characters no longer prevents the import of an exported question.
+- The response history shows an emptied graph as such.
+
 ## 1.0.2
 
 Released on 2026-12-31. Marking of turning points.
