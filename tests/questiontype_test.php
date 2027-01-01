@@ -143,6 +143,80 @@ final class questiontype_test extends \advanced_testcase {
     }
 
     /**
+     * Texts with signs, an emoji and a control character survive export and import.
+     */
+    public function test_xml_with_unusual_text(): void {
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $generator = $this->getDataGenerator()->get_plugin_generator('core_question');
+        $category = $generator->create_question_category();
+        $question = $generator->create_question('graphplot', 'bars', [
+            'category' => $category->id, 'barlabels' => "p<0.05, A & B, \u{1F600} ]]>", 'xlabel' => "n<30 \x1B",
+            'targettype' => ['bar', 'bar'], 'targetdef' => ['#1 = 1', 'A & B = 3'], 'targettol' => ['', ''],
+            'targetouter' => ['', ''], 'targetweight' => ['', ''], 'targetfeedback' => ["A & B ]]> <3 \x1B[1m", ''],
+        ]);
+        $imported = $this->reimport((int)$question->id, $xml);
+        $this->assertSame($this->stored_data((int)$question->id), $this->stored_data((int)$imported));
+        $loaded = \question_bank::load_question((int)$imported);
+        $this->assertSame(['p<0.05', 'A & B', "\u{1F600} ]]>"], $loaded->get_graph()->bar_labels());
+        $this->assertSame('A & B ]]> <3 [1m', $loaded->targets[0]->feedback);
+    }
+
+    /**
+     * A file that was edited by hand cannot break the import with values the database refuses.
+     */
+    public function test_edited_xml(): void {
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $created = $this->create('points');
+        $this->reimport((int)$created->id, $xml);
+        $edited = preg_replace(
+            ['~<plotmode>.*?<~', '~<gradingmethod>.*?<~', '~<tolerance>.*?<~', '~<weight>.*?<~', '~<maxval>.*?<~'],
+            ['<plotmode>' . str_repeat('points', 9) . '<', '<gradingmethod>region<', '<tolerance>1e999<', '<weight>1e30<',
+                '<maxval>1e30<'],
+            $xml
+        );
+        $variable = '<variable><varname>' . str_repeat('v', 99) . '</varname></variable>';
+        $edited = str_replace('</question>', $variable . '</question>', $edited);
+        $copy = \question_bank::load_question($this->import((int)$created->id, $edited));
+        $this->assertSame(['points', 'coordinate'], [$copy->plotmode, $copy->gradingmethod]);
+        $this->assertSame([0.0, 99999.0], [$copy->targets[0]->tolerance, $copy->targets[0]->weight]);
+        $this->assertCount(1, $copy->vars);
+        $this->assertSame(100, $copy->get_num_variants());
+    }
+
+    /**
+     * Export a question and import it again.
+     *
+     * @param int $questionid question id
+     * @param string|null $xml receives the exported text
+     * @return int id of the copy
+     */
+    private function reimport(int $questionid, ?string &$xml): int {
+        $xml = (new \qformat_xml())->writequestion(\question_bank::load_question_data($questionid));
+        return $this->import($questionid, $xml);
+    }
+
+    /**
+     * Import one question into the category of another one.
+     *
+     * @param int $questionid id of a question in the category
+     * @param string $xml exported text
+     * @return int id of the new question
+     */
+    private function import(int $questionid, string $xml): int {
+        $data = \question_bank::load_question_data($questionid);
+        [$imported] = (new \qformat_xml())->readquestions(['<?xml version="1.0" encoding="UTF-8"?>' . "\n", "<quiz>$xml</quiz>"]);
+        $imported->category = $data->category . ',' . $data->contextid;
+        $imported->context = \context::instance_by_id($data->contextid);
+        $imported->status = \core_question\local\bank\question_version_status::QUESTION_STATUS_READY;
+        $new = \question_bank::get_qtype('graphplot')->save_question((object)['category' => $data->category,
+            'qtype' => 'graphplot', 'createdby' => 2], $imported);
+        $this->assertNotEquals($questionid, $new->id);
+        return (int)$new->id;
+    }
+
+    /**
      * Deleting a question removes its rows.
      */
     public function test_delete(): void {

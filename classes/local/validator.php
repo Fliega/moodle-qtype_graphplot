@@ -33,8 +33,11 @@ use qtype_graphplot\math\expression_parser;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 final class validator {
-    /** @var int Largest weight or tolerance that fits into the database. */
+    /** @var int Largest weight that fits into the database. */
     private const MAX_NUMBER = 99999;
+
+    /** @var int Largest tolerance or value of a random variable that fits into the database. */
+    private const MAX_VALUE = 999999999;
 
     /** @var array<string, string> Errors keyed by form element name. */
     private array $errors = [];
@@ -171,6 +174,8 @@ final class validator {
                 $this->error("varname[$i]", 'errorvarrange');
             } else if ($max < $min) {
                 $this->error("varname[$i]", 'errorvarrange');
+            } else if (max(abs($min), abs($max), abs($step ?? 0)) > self::MAX_VALUE) {
+                $this->error("varname[$i]", 'errorbetween', ['min' => -self::MAX_VALUE, 'max' => self::MAX_VALUE]);
             }
             if ($step === null || $step <= 0) {
                 $this->error("varname[$i]", 'errorvarstep');
@@ -239,6 +244,12 @@ final class validator {
                 }
                 if ($step !== null && $step < 0) {
                     $this->error("paramname[$i]", 'errorstep');
+                }
+                // These two may stay empty, so a text that is no number has to be told apart from nothing.
+                foreach ([[$answer, 'paramanswer'], [$step, 'paramstep']] as [$number, $numfield]) {
+                    if ($number === null && trim((string)($data->{$numfield}[$i] ?? '')) !== '') {
+                        $this->error("paramname[$i]", 'errornumber', get_string($numfield, 'qtype_graphplot'));
+                    }
                 }
             }
             if (!$paramnames) {
@@ -370,8 +381,12 @@ final class validator {
                 ) {
                     $this->error("{$numfield}[$i]", 'errornonnegative');
                 }
-                if ((form_mapper::optional_number($raw) ?? 0) > self::MAX_NUMBER) {
-                    $this->error("{$numfield}[$i]", 'errorbetween', ['min' => 0, 'max' => self::MAX_NUMBER]);
+                // The automatic tolerance follows the grid, so it can be large too.
+                $number = form_mapper::optional_number($raw)
+                    ?? ($numfield === 'targettol' ? target::default_tolerances($type, $graph)[0] : 0);
+                $max = $numfield === 'targetweight' ? self::MAX_NUMBER : self::MAX_VALUE;
+                if ($number > $max) {
+                    $this->error("{$numfield}[$i]", 'errorbetween', ['min' => 0, 'max' => $max]);
                 }
             }
             if ($type === 'region') {

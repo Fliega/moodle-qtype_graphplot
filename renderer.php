@@ -70,7 +70,7 @@ class qtype_graphplot_renderer extends qtype_with_combined_feedback_renderer {
             'config' => json_encode($config),
             'fieldname' => $fieldname,
             'value' => $state === null ? '' : json_encode($state),
-            'summary' => $question->summarise_response(['answer' => $response]) ?? get_string('noanswer', 'qtype_graphplot'),
+            'summary' => $question->summarise_response(['answer' => $response]) ?: get_string('noanswer', 'qtype_graphplot'),
             'readonly' => !empty($options->readonly),
             'mode' => $graph->mode,
         ];

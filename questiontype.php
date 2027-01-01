@@ -30,7 +30,10 @@ require_once($CFG->libdir . '/questionlib.php');
 require_once($CFG->dirroot . '/question/type/graphplot/question.php');
 
 use qtype_graphplot\local\form_mapper;
+use qtype_graphplot\local\graph;
+use qtype_graphplot\local\plain_text;
 use qtype_graphplot\local\target;
+use qtype_graphplot\local\validator;
 
 /**
  * The graph plot question type.
@@ -251,8 +254,16 @@ class qtype_graphplot extends question_type {
         }
         $q = $format->import_headers($data);
         $q->qtype = 'graphplot';
+        // A file may have been edited by hand: nothing in it may be too large or too long for the database.
+        $number = function (array $from, string $name, float $default, float $max = 9999999999) use ($format): float {
+            $value = form_mapper::optional_number($format->getpath($from, ['#', $name, 0, '#'], null));
+            return $value === null ? $default : max(-$max, min($max, $value));
+        };
         $q->plotmode = $format->getpath($data, ['#', 'plotmode', 0, '#'], 'points');
-        $q->gradingmethod = $format->getpath($data, ['#', 'gradingmethod', 0, '#'], 'coordinate');
+        $q->plotmode = in_array($q->plotmode, graph::MODES, true) ? $q->plotmode : 'points';
+        $q->gradingmethod = $format->getpath($data, ['#', 'gradingmethod', 0, '#'], '');
+        $methods = graph::MODE_METHODS[$q->plotmode];
+        $q->gradingmethod = in_array($q->gradingmethod, $methods, true) ? $q->gradingmethod : $methods[0];
         foreach (['axisconfig', 'initialstate', 'gradingconfig'] as $field) {
             $q->$field = $format->getpath($data, ['#', $field, 0, '#', 'text', 0, '#'], '{}', true);
         }
@@ -261,18 +272,22 @@ class qtype_graphplot extends question_type {
             $q->targets[] = (object)[
                 'elementtype' => $format->getpath($t, ['#', 'elementtype', 0, '#'], 'point'),
                 'targetdata' => $format->getpath($t, ['#', 'targetdata', 0, '#', 'text', 0, '#'], '{}', true),
-                'tolerance' => (float)$format->getpath($t, ['#', 'tolerance', 0, '#'], 0),
-                'weight' => (float)$format->getpath($t, ['#', 'weight', 0, '#'], 1),
-                'feedback' => $format->getpath($t, ['#', 'feedback', 0, '#', 'text', 0, '#'], '', true),
+                'tolerance' => $number($t, 'tolerance', 0),
+                'weight' => $number($t, 'weight', 1, 99999),
+                'feedback' => plain_text::clean($format->getpath($t, ['#', 'feedback', 0, '#', 'text', 0, '#'], '', true)),
             ];
         }
         $q->vars = [];
         foreach ($format->getpath($data, ['#', 'variable'], []) as $v) {
+            $name = trim((string)$format->getpath($v, ['#', 'varname', 0, '#'], ''));
+            if (!validator::valid_name($name)) {
+                continue;
+            }
             $q->vars[] = (object)[
-                'varname' => $format->getpath($v, ['#', 'varname', 0, '#'], ''),
-                'minval' => (float)$format->getpath($v, ['#', 'minval', 0, '#'], 0),
-                'maxval' => (float)$format->getpath($v, ['#', 'maxval', 0, '#'], 0),
-                'step' => (float)$format->getpath($v, ['#', 'step', 0, '#'], 1),
+                'varname' => $name,
+                'minval' => $number($v, 'minval', 0),
+                'maxval' => $number($v, 'maxval', 0),
+                'step' => $number($v, 'step', 1),
             ];
         }
         $format->import_combined_feedback($q, $data, true);

@@ -123,9 +123,41 @@ export default class PieMode extends Mode {
      */
     down(pos, hit) {
         if (hit) {
-            this.drag = {index: Number(hit.split(':')[1])};
+            const index = Number(hit.split(':')[1]);
+            const start = this.turn(pos, cumulative(this.widget.state.bars)[index]);
+            this.drag = {index, start, at: start, chosen: false};
             this.widget.select(hit);
         }
+    }
+
+    /**
+     * Position of the pointer around the pie in percent. It goes on below 0 and above 100, so that a boundary stops at the top
+     * instead of jumping to the other end.
+     *
+     * @param {Object} pos pointer position
+     * @param {number} near the last position
+     * @returns {number}
+     */
+    turn(pos, near) {
+        const {cx, cy} = pieGeometry(this.engine);
+        const raw = Math.atan2(pos.px - cx, cy - pos.py) / (2 * Math.PI) * TOTAL;
+        return raw + TOTAL * Math.round((near - raw) / TOTAL);
+    }
+
+    /**
+     * Of several boundaries at the same place, the one that can move in a direction. Empty slices lie between them.
+     *
+     * @param {number} index boundary under the pointer
+     * @param {boolean} clockwise direction
+     * @returns {number}
+     */
+    movable(index, clockwise) {
+        const sums = cumulative(this.widget.state.bars);
+        const same = sums.map((sum, i) => i).filter((i) => {
+            const apart = Math.abs(sums[i] - sums[index]);
+            return i > 0 && i < sums.length - 1 && Math.min(apart, Math.abs(TOTAL - apart)) < 1e-6;
+        });
+        return (clockwise ? same.reverse().find((i) => sums[i] < TOTAL - 1e-6) : same.find((i) => sums[i] > 1e-6)) ?? index;
     }
 
     /**
@@ -137,14 +169,19 @@ export default class PieMode extends Mode {
         if (!this.drag) {
             return;
         }
-        const {cx, cy} = pieGeometry(this.engine);
-        let angle = Math.atan2(pos.px - cx, cy - pos.py);
-        if (angle < 0) {
-            angle += 2 * Math.PI;
+        const {drag} = this;
+        drag.at = this.turn(pos, drag.at);
+        if (!drag.chosen && Math.abs(drag.at - drag.start) > 0.2) {
+            const sums = cumulative(this.widget.state.bars);
+            const index = this.movable(drag.index, drag.at > drag.start);
+            // The same place counts as 0 for one boundary and as 100 for another one.
+            drag.at += sums[index] - sums[drag.index];
+            drag.index = index;
+            drag.chosen = true;
+            this.widget.select(`s:${index}`);
         }
         const step = {grid: 1, half: 0.5}[this.config.axis.snap] ?? 0;
-        const raw = angle / (2 * Math.PI) * TOTAL;
-        this.widget.draft = this.withBoundary(this.drag.index, step ? Math.round(raw / step) * step : raw);
+        this.widget.draft = this.withBoundary(drag.index, step ? Math.round(drag.at / step) * step : drag.at);
         this.engine.refresh();
     }
 

@@ -93,6 +93,24 @@ final class walkthrough_test extends \qbehaviour_walkthrough_test_base {
     }
 
     /**
+     * The history names every step, also a graph that was reset or emptied.
+     */
+    public function test_history(): void {
+        $this->start_attempt_at_question(\test_question_maker::make_question('graphplot', 'points'), 'deferredfeedback', 1, 1);
+        $this->process_submission(['answer' => '{"points":[[1,2]],"vectors":[]}']);
+        $this->process_submission(['answer' => '{"points":[],"vectors":[]}']);
+        $this->process_submission(['answer' => '{"points":[[2,2]],"vectors":[]}']);
+        $this->process_submission(['answer' => '']);
+        $attempt = $this->get_question_attempt();
+        $actions = array_map([$attempt, 'summarise_action'], iterator_to_array($attempt->get_step_iterator(), false));
+        $this->assertSame('Saved: Points: (1, 2)', $actions[1]);
+        $this->assertSame('Saved: Points: (2, 2)', $actions[3]);
+        $this->assertStringNotContainsString('{$a}', implode(' ', $actions));
+        $this->quba->finish_all_questions();
+        $this->check_current_state(question_state::$gaveup);
+    }
+
+    /**
      * A boundary without a shaded area is stored and shown again, and is not marked as finished.
      */
     public function test_unfinished_region(): void {

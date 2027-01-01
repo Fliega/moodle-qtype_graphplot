@@ -101,6 +101,8 @@ class Widget {
             this.buildToolbar();
             this.listen();
         }
+        // After a reload or the back button, browsers put an older value into the field than the graph shows.
+        this.region('answer').value = this.answered ? JSON.stringify(this.state) : '';
         this.describeGraph();
         this.engine.refresh();
         this.updateTable();
@@ -370,6 +372,11 @@ class Widget {
         const {svg} = this.engine;
         svg.setPointerCapture(event.pointerId);
         this.pointer = event.pointerId;
+        // A number that is still being typed counts first, and the drawing starts from there.
+        const active = document.activeElement;
+        if (active && this.root.contains(active) && active.matches('input, select')) {
+            active.blur();
+        }
         const pos = this.engine.position(event);
         this.mode.down(pos, this.engine.hit(pos, event.pointerType === 'touch' ? 22 : 12));
         // Keyboard shortcuts such as undo work after using the pointer.

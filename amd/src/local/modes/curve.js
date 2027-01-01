@@ -133,11 +133,12 @@ export default class CurveMode extends Mode {
         const {xmin, xmax} = this.config.axis;
         const fn = this.curve(params);
         const delta = (param.max - param.min || 1) * 1e-5;
-        const changed = this.curve({...params, [param.name]: params[param.name] + delta});
+        // The difference to both sides is exact enough for whole grid steps. To one side only, a drag by 2 ended at 1.99998.
+        const [more, less] = [delta, -delta].map((change) => this.curve({...params, [param.name]: params[param.name] + change}));
         const dx = (xmax - xmin) * 1e-6;
         const rate = median(Array.from({length: 101}, (unused, i) => {
             const x = xmin + (xmax - xmin) * i / 100;
-            const change = (changed(x) - fn(x)) / delta;
+            const change = (more(x) - less(x)) / (2 * delta);
             return horizontal ? -change / ((fn(x + dx) - fn(x - dx)) / (2 * dx)) : change;
         }));
         return Number.isFinite(rate) && Math.abs(rate) > 1e-6 ? rate : 1;
@@ -318,8 +319,17 @@ export default class CurveMode extends Mode {
                 event.stopPropagation();
                 this.widget.commit(this.withParam(param, Number(slider.value)));
             });
+            // A half-typed value stays when the graph is drawn again, for example because a phone was turned.
+            const input = {field, slider, typing: false};
+            field.addEventListener('input', () => {
+                input.typing = true;
+            });
+            field.addEventListener('blur', () => {
+                input.typing = false;
+            });
             field.addEventListener('change', (event) => {
                 event.stopPropagation();
+                input.typing = false;
                 const value = parseNumber(field.value);
                 if (Number.isNaN(value)) {
                     this.widget.announce('announceinvalid', {}, true);
@@ -336,7 +346,7 @@ export default class CurveMode extends Mode {
                 row.append(note);
             }
             region.append(row);
-            this.inputs.set(param.name, {field, slider});
+            this.inputs.set(param.name, input);
         });
     }
 
@@ -357,8 +367,10 @@ export default class CurveMode extends Mode {
      * @param {Object} params parameter values
      */
     updateControls(params) {
-        this.inputs.forEach(({field, slider}, name) => {
-            field.value = formatNumber(params[name]);
+        this.inputs.forEach(({field, slider, typing}, name) => {
+            if (!typing) {
+                field.value = formatNumber(params[name]);
+            }
             slider.value = params[name];
         });
     }
